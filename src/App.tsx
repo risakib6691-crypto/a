@@ -944,9 +944,14 @@ export default function App() {
         <button
           type="button"
           onClick={() => setActiveView(isFullyAuthenticated ? 'portal' : 'mail')}
-          className="text-2xl font-extrabold tracking-tight text-[#6001D2] dark:text-purple-400 font-display whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight text-[#6001D2] dark:text-purple-400 font-display whitespace-nowrap shrink-0"
         >
-          Box Review
+          <img
+            src="/assets/aistudio/images_8fb266c6.jpg"
+            alt="Box Review logo"
+            className="h-8 w-8 rounded-lg object-cover bg-white border border-slate-200 dark:border-slate-700 shrink-0"
+          />
+          <span>Box Review</span>
         </button>
 
         {/* Zone 2: Single-line Nav Links */}

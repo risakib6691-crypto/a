@@ -30,7 +30,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         {/* Left Box Review Feature Story */}
         <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-[#6001D2] via-[#5300B8] to-[#3B0084] text-white">
           <div>
-            <div className="text-3xl font-extrabold tracking-tight font-display">Box Review</div>
+            <div className="inline-flex items-center gap-3">
+              <div className="h-11 w-11 rounded-xl bg-white p-1 shadow-xs shrink-0 overflow-hidden">
+                <img
+                  src="/assets/aistudio/images_8fb266c6.jpg"
+                  alt="Box Review logo"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <span className="text-3xl font-extrabold tracking-tight font-display">Box Review</span>
+            </div>
             <h1 className="mt-6 text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-balance">
               Your Box Review Mail &amp; Portal, powered directly by your Google account.
             </h1>
