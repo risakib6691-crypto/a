@@ -73,7 +73,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
     workspaceDb?.preferences || {
       density: 'comfortable',
       signature: 'Box Review Workspace',
-      defaultView: 'portal',
+      defaultView: 'tasks',
       theme: 'light',
       autoSyncInbox: false,
     }
@@ -578,7 +578,6 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                   }
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
                 >
-                  <option value="portal">Box Review Portal Home</option>
                   <option value="tasks">Website Tasks</option>
                   <option value="wallet">Wallet &amp; Withdrawals</option>
                   <option value="database">Workspace Database</option>

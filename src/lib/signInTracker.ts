@@ -76,6 +76,17 @@ export function isOwnerAdmin(user: User | null): boolean {
   return user.email?.toLowerCase() === OWNER_ADMIN_EMAIL.toLowerCase();
 }
 
+export async function checkAdminAccess(user: User | null): Promise<boolean> {
+  if (!user || !user.emailVerified) return false;
+  if (isOwnerAdmin(user)) return true;
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+    return adminSnap.exists();
+  } catch {
+    return false;
+  }
+}
+
 function toMillis(val: unknown): number | null {
   if (val instanceof Timestamp) {
     return val.toMillis();

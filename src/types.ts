@@ -1,10 +1,10 @@
 export type AppView =
-  | 'portal'
   | 'tasks'
   | 'wallet'
   | 'database'
   | 'contacts'
   | 'signins'
+  | 'admin'
   | 'privacy'
   | 'terms';
 
@@ -50,7 +50,7 @@ export interface WorkspaceNote {
 export interface UserPreferences {
   density: 'comfortable' | 'compact';
   signature: string;
-  defaultView: 'portal' | 'tasks' | 'wallet' | 'database' | 'contacts';
+  defaultView: 'tasks' | 'wallet' | 'database' | 'contacts';
   theme: 'light' | 'dark';
   autoSyncInbox: boolean;
 }
@@ -74,17 +74,6 @@ export interface ConfirmDialogState {
   onConfirm: () => Promise<void> | void;
 }
 
-export interface PortalArticle {
-  id: string;
-  category: string;
-  title: string;
-  summary: string;
-  source: string;
-  publishedAt: string;
-  readTime: string;
-  imageUrl?: string;
-  accentLabel?: string;
-}
 
 export interface UserSignInProfile {
   uid: string;
@@ -175,4 +164,22 @@ export interface WalletTransaction {
   description: string;
   referenceId: string;
   createdAt: string;
+}
+
+export type IpTrackingMode = 'auto' | 'bd' | 'global';
+
+export type CurrencyCode = 'BDT' | 'USDT';
+
+export interface IpTrackingState {
+  ip: string;
+  countryCode: string;
+  countryName: string;
+  city: string;
+  isp: string;
+  loading: boolean;
+  error: string | null;
+  mode: IpTrackingMode;
+  activeCountryCode: string;
+  currency: CurrencyCode;
+  detectedAt: string | null;
 }

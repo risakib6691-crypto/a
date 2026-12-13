@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -6,10 +6,20 @@ import {
   Globe,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   Wallet,
 } from 'lucide-react';
-import { formatMoney } from '../lib/taskWalletService';
 import {
+  BDT_PER_USDT,
+  bdtToUsdt,
+  formatCurrency,
+  isValidBdMobileNumber,
+  normalizeBdMobileNumber,
+  roundAmount,
+  usdtToBdt,
+} from '../lib/ipTrackingService';
+import {
+  CurrencyCode,
   WalletAccount,
   WalletTransaction,
   WithdrawMethod,
@@ -19,6 +29,7 @@ import {
 interface WalletViewProps {
   isAdmin: boolean;
   loading: boolean;
+  currency: CurrencyCode;
   wallet: WalletAccount | null;
   myWithdrawals: WithdrawRequest[];
   adminWithdrawals: WithdrawRequest[];
@@ -37,17 +48,12 @@ interface WalletViewProps {
   ) => void;
 }
 
-const WITHDRAW_METHODS: WithdrawMethod[] = [
-  'bKash',
-  'Nagad',
-  'Rocket',
-  'PayPal',
-  'Bank Transfer',
-];
+type GlobalUiMethod = 'USDT (TRC20)' | 'USDT (BEP20)' | 'PayPal' | 'Bank Transfer';
 
 export const WalletView: React.FC<WalletViewProps> = ({
   isAdmin,
   loading,
+  currency,
   wallet,
   myWithdrawals,
   adminWithdrawals,
@@ -57,38 +63,113 @@ export const WalletView: React.FC<WalletViewProps> = ({
   onRequestWithdraw,
   onRequestProcessWithdrawal,
 }) => {
-  const [amountInput, setAmountInput] = useState('5.00');
-  const [method, setMethod] = useState<WithdrawMethod>('bKash');
-  const [accountDetails, setAccountDetails] = useState('');
+  const isBd = currency === 'BDT';
+
+  const [bdMethod, setBdMethod] = useState<'bKash' | 'Nagad'>('bKash');
+  const [bdAccountType, setBdAccountType] = useState<'Personal' | 'Agent'>('Personal');
+  const [bdNumber, setBdNumber] = useState('');
+
+  const [globalMethod, setGlobalMethod] = useState<GlobalUiMethod>('USDT (TRC20)');
+  const [globalDetails, setGlobalDetails] = useState('');
+
+  const [amountInput, setAmountInput] = useState(isBd ? String(BDT_PER_USDT * 5) : '5.00');
+  const [formError, setFormError] = useState<string | null>(null);
   const [adminNoteByReq, setAdminNoteByReq] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setFormError(null);
+    setAmountInput(isBd ? String(BDT_PER_USDT * 5) : '5.00');
+  }, [isBd]);
 
   const available = wallet?.balance ?? 0;
   const totalEarned = wallet?.totalEarned ?? 0;
   const pendingWithdraw = wallet?.pendingWithdraw ?? 0;
   const totalWithdrawn = wallet?.totalWithdrawn ?? 0;
 
+  const availableDisplayMax = isBd ? usdtToBdt(available) : roundAmount(available);
+  const minDisplayAmount = isBd ? BDT_PER_USDT : 1;
+
   const pendingAdminRequests = useMemo(
     () => adminWithdrawals.filter((w) => w.status === 'pending'),
     [adminWithdrawals]
   );
 
+  const parsedInputNumber = Number(amountInput);
+  const baseUsdtAmount = useMemo(() => {
+    if (!Number.isFinite(parsedInputNumber) || parsedInputNumber <= 0) return 0;
+    if (!isBd) return roundAmount(parsedInputNumber);
+    const converted = bdtToUsdt(parsedInputNumber);
+    if (
+      available > 0 &&
+      Math.abs(parsedInputNumber - availableDisplayMax) < 0.5 &&
+      converted > available
+    ) {
+      return roundAmount(available);
+    }
+    return converted;
+  }, [parsedInputNumber, isBd, available, availableDisplayMax]);
+
+  const isAmountValid =
+    Number.isFinite(parsedInputNumber) &&
+    parsedInputNumber >= minDisplayAmount &&
+    baseUsdtAmount >= 1 &&
+    baseUsdtAmount <= available;
+
   const handleWithdrawSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedAmount = Number(amountInput);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 1 || parsedAmount > available) {
+    setFormError(null);
+
+    if (!isAmountValid) {
+      setFormError(
+        isBd
+          ? `Minimum withdrawal is ৳${BDT_PER_USDT} BDT (1.00 USDT) and cannot exceed ${formatCurrency(available, currency)}.`
+          : `Minimum withdrawal is 1.00 USDT and cannot exceed ${formatCurrency(available, currency)}.`
+      );
       return;
     }
-    if (accountDetails.trim().length < 3) return;
+
+    if (isBd) {
+      if (!isValidBdMobileNumber(bdNumber)) {
+        setFormError(
+          `Please enter a valid 11-digit Bangladesh ${bdMethod} number (e.g. 01712345678).`
+        );
+        return;
+      }
+      const cleanNumber = normalizeBdMobileNumber(bdNumber);
+      onRequestWithdraw({
+        amount: baseUsdtAmount,
+        method: bdMethod,
+        accountDetails: `${cleanNumber} (${bdAccountType})`,
+      });
+      setBdNumber('');
+      return;
+    }
+
+    const cleanGlobal = globalDetails.trim();
+    if (cleanGlobal.length < 3) {
+      setFormError('Please enter valid payout details (at least 3 characters).');
+      return;
+    }
+
+    const mappedMethod: WithdrawMethod =
+      globalMethod === 'PayPal' ? 'PayPal' : 'Bank Transfer';
+    const formattedDetails =
+      globalMethod === 'USDT (TRC20)'
+        ? `USDT TRC20: ${cleanGlobal}`
+        : globalMethod === 'USDT (BEP20)'
+        ? `USDT BEP20: ${cleanGlobal}`
+        : cleanGlobal;
+
     onRequestWithdraw({
-      amount: parsedAmount,
-      method,
-      accountDetails: accountDetails.trim(),
+      amount: baseUsdtAmount,
+      method: mappedMethod,
+      accountDetails: formattedDetails.slice(0, 200),
     });
-    setAccountDetails('');
+    setGlobalDetails('');
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
+    <div className="min-h-[calc(100vh-112px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
       <div className="mx-auto max-w-[1320px] space-y-6">
         {/* Top Wallet Header */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -98,11 +179,12 @@ export const WalletView: React.FC<WalletViewProps> = ({
             </div>
             <div>
               <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Box Review Wallet &amp; Withdrawals
+                Box Review Wallet &amp; Withdrawals ({currency})
               </h1>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Track earned task fees from completed website tasks and request payouts directly to
-                your preferred account.
+                {isBd
+                  ? 'Balances display in BDT (৳) with bKash & Nagad withdrawal.'
+                  : 'Balances display in USDT with global payout options.'}
               </p>
             </div>
           </div>
@@ -133,109 +215,238 @@ export const WalletView: React.FC<WalletViewProps> = ({
           <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-slate-900 p-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">Available Balance</div>
             <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-              {formatMoney(available)}
+              {formatCurrency(available, currency)}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">Total Task Earnings</div>
             <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-              {formatMoney(totalEarned)}
+              {formatCurrency(totalEarned, currency)}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">Pending Withdrawal</div>
             <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
-              {formatMoney(pendingWithdraw)}
+              {formatCurrency(pendingWithdraw, currency)}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">Total Withdrawn</div>
             <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[#6001D2] dark:text-purple-300">
-              {formatMoney(totalWithdrawn)}
+              {formatCurrency(totalWithdrawn, currency)}
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left 5 cols: Withdraw Form */}
+          {/* Left 5 cols: Region-Aware Withdraw Form */}
           <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Request Withdrawal
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Minimum withdrawal is $1.00. Funds are held safely while pending payout review.
-              </p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {isBd ? 'Withdraw via bKash / Nagad (BDT)' : 'Request Withdrawal (USDT)'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {isBd
+                    ? `Minimum ৳${BDT_PER_USDT} BDT (1.00 USDT). Enter your bKash or Nagad number to apply.`
+                    : 'Minimum withdrawal is 1.00 USDT. Funds are held safely while pending review.'}
+                </p>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                  isBd
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-purple-50 text-[#6001D2] dark:bg-purple-950/60 dark:text-purple-300'
+                }`}
+              >
+                {currency}
+              </span>
             </div>
 
             <form onSubmit={handleWithdrawSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Withdraw Method
-                </label>
-                <select
-                  value={method}
-                  onChange={(e) => setMethod(e.target.value as WithdrawMethod)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
-                >
-                  {WITHDRAW_METHODS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {isBd ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Select Bangladesh Payment Method
+                    </label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {(['bKash', 'Nagad'] as const).map((m) => {
+                        const selected = bdMethod === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => {
+                              setBdMethod(m);
+                              setFormError(null);
+                            }}
+                            className={`h-11 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-2 ${
+                              selected
+                                ? m === 'bKash'
+                                  ? 'border-pink-600 bg-pink-50 text-pink-700 dark:border-pink-500 dark:bg-pink-950/40 dark:text-pink-300'
+                                  : 'border-orange-600 bg-orange-50 text-orange-700 dark:border-orange-500 dark:bg-orange-950/40 dark:text-orange-300'
+                                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                            }`}
+                          >
+                            <Smartphone className="h-4 w-4" />
+                            <span>{m}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Account Number / Payout Details
-                </label>
-                <input
-                  type="text"
-                  value={accountDetails}
-                  onChange={(e) => setAccountDetails(e.target.value)}
-                  placeholder="e.g. 017XXXXXXXX (Personal) or email / bank IBAN"
-                  minLength={3}
-                  maxLength={200}
-                  required
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
-                />
-              </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="col-span-2">
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        {bdMethod} Number *
+                      </label>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        value={bdNumber}
+                        onChange={(e) => {
+                          setBdNumber(e.target.value);
+                          setFormError(null);
+                        }}
+                        placeholder="017XXXXXXXX"
+                        maxLength={17}
+                        required
+                        className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Account Type
+                      </label>
+                      <select
+                        value={bdAccountType}
+                        onChange={(e) =>
+                          setBdAccountType(e.target.value as 'Personal' | 'Agent')
+                        }
+                        className="w-full h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                      >
+                        <option value="Personal">Personal</option>
+                        <option value="Agent">Agent</option>
+                      </select>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Withdraw Method (USDT / Global)
+                    </label>
+                    <select
+                      value={globalMethod}
+                      onChange={(e) => {
+                        setGlobalMethod(e.target.value as GlobalUiMethod);
+                        setFormError(null);
+                      }}
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="USDT (TRC20)">USDT (TRC20 Wallet)</option>
+                      <option value="USDT (BEP20)">USDT (BEP20 Wallet)</option>
+                      <option value="PayPal">PayPal (USDT Equivalent)</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {globalMethod === 'USDT (TRC20)'
+                        ? 'USDT TRC20 Wallet Address *'
+                        : globalMethod === 'USDT (BEP20)'
+                        ? 'USDT BEP20 Wallet Address *'
+                        : globalMethod === 'PayPal'
+                        ? 'PayPal Email *'
+                        : 'Bank IBAN / Account Details *'}
+                    </label>
+                    <input
+                      type="text"
+                      value={globalDetails}
+                      onChange={(e) => {
+                        setGlobalDetails(e.target.value);
+                        setFormError(null);
+                      }}
+                      placeholder={
+                        globalMethod === 'USDT (TRC20)'
+                          ? 'T... (TRC20 address)'
+                          : globalMethod === 'USDT (BEP20)'
+                          ? '0x... (BEP20 address)'
+                          : globalMethod === 'PayPal'
+                          ? 'you@example.com'
+                          : 'IBAN / SWIFT / Account number'
+                      }
+                      minLength={3}
+                      maxLength={180}
+                      required
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    />
+                  </div>
+                </>
+              )}
 
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Amount ($)
+                    Amount ({currency})
                   </label>
                   <button
                     type="button"
-                    onClick={() => setAmountInput(available.toFixed(2))}
+                    onClick={() =>
+                      setAmountInput(
+                        isBd
+                          ? String(availableDisplayMax)
+                          : available.toFixed(2)
+                      )
+                    }
                     disabled={available < 1}
                     className="text-[11px] font-semibold text-[#6001D2] dark:text-purple-300 hover:underline disabled:opacity-40"
                   >
-                    Use Max ({formatMoney(available)})
+                    Use Max ({formatCurrency(available, currency)})
                   </button>
                 </div>
                 <input
                   type="number"
-                  step="0.01"
-                  min="1"
-                  max={Math.max(1, available)}
+                  step={isBd ? '1' : '0.01'}
+                  min={minDisplayAmount}
+                  max={Math.max(minDisplayAmount, availableDisplayMax)}
                   value={amountInput}
-                  onChange={(e) => setAmountInput(e.target.value)}
+                  onChange={(e) => {
+                    setAmountInput(e.target.value);
+                    setFormError(null);
+                  }}
                   required
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
                 />
+                {isBd && Number.isFinite(parsedInputNumber) && parsedInputNumber > 0 && (
+                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                    Equivalent: {baseUsdtAmount.toFixed(2)} USDT (1 USDT = ৳{BDT_PER_USDT})
+                  </div>
+                )}
               </div>
+
+              {formError && (
+                <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+                  {formError}
+                </div>
+              )}
 
               <button
                 type="submit"
-                disabled={available < 1 || Number(amountInput) > available || Number(amountInput) < 1}
+                disabled={available < 1 || !isAmountValid}
                 className="w-full h-10 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] disabled:opacity-50 text-white text-xs font-semibold transition-colors"
               >
                 {available < 1
-                  ? 'Minimum $1.00 Balance Required'
-                  : 'Submit Withdraw Request'}
+                  ? isBd
+                    ? `Minimum ৳${BDT_PER_USDT} BDT Balance Required`
+                    : 'Minimum 1.00 USDT Balance Required'
+                  : isBd
+                  ? `Apply for ${bdMethod} Withdraw`
+                  : 'Submit USDT Withdraw Request'}
               </button>
             </form>
           </div>
@@ -280,8 +491,8 @@ export const WalletView: React.FC<WalletViewProps> = ({
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-3 font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                            {formatMoney(w.amount)}
+                          <td className="px-4 py-3 font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                            {formatCurrency(w.amount, currency)}
                           </td>
                           <td className="px-4 py-3 font-semibold capitalize">
                             <span
@@ -362,7 +573,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                           }`}
                         >
                           {isCredit ? '+' : isNeutral ? '' : '-'}
-                          {formatMoney(tx.amount)}
+                          {formatCurrency(tx.amount, currency)}
                         </div>
                       </div>
                     );
@@ -402,7 +613,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                           {req.userName} ({req.userEmail})
                         </span>
                         <span className="text-xs font-mono tabular-nums font-bold text-[#6001D2] dark:text-purple-300">
-                          {formatMoney(req.amount)}
+                          {formatCurrency(req.amount, currency)}
                         </span>
                         <span
                           className={`text-[11px] font-semibold capitalize ${

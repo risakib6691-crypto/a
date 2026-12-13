@@ -14,12 +14,13 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react';
-import { formatMoney } from '../lib/taskWalletService';
-import { TaskSubmission, WebsiteTask } from '../types';
+import { formatCurrency, usdtToBdt } from '../lib/ipTrackingService';
+import { CurrencyCode, TaskSubmission, WebsiteTask } from '../types';
 
 interface TasksViewProps {
   isAdmin: boolean;
   loading: boolean;
+  currency: CurrencyCode;
   tasks: WebsiteTask[];
   mySubmissions: TaskSubmission[];
   adminSubmissions: TaskSubmission[];
@@ -47,6 +48,7 @@ interface TasksViewProps {
 export const TasksView: React.FC<TasksViewProps> = ({
   isAdmin,
   loading,
+  currency,
   tasks,
   mySubmissions,
   adminSubmissions,
@@ -116,7 +118,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
+    <div className="min-h-[calc(100vh-112px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
       <div className="mx-auto max-w-[1320px] space-y-6">
         {/* Top Tasks Header & KPI Strip */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -126,11 +128,14 @@ export const TasksView: React.FC<TasksViewProps> = ({
             </div>
             <div>
               <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                Website Tasks &amp; Task Fees
+                Website Tasks &amp; Rewards ({currency})
               </h1>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Visit listed task websites, submit your review proof, and earn task fees credited to
-                your Box Review Wallet upon approval.
+                Visit listed task websites, submit your review proof, and earn rewards in{' '}
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {currency === 'BDT' ? 'BDT (৳)' : 'USDT'}
+                </span>{' '}
+                credited to your Wallet upon approval.
               </p>
             </div>
           </div>
@@ -142,7 +147,10 @@ export const TasksView: React.FC<TasksViewProps> = ({
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/80 whitespace-nowrap"
             >
               <Wallet className="h-3.5 w-3.5" />
-              Wallet: <span className="font-mono tabular-nums">{formatMoney(walletBalance)}</span>
+              Wallet:{' '}
+              <span className="font-mono tabular-nums">
+                {formatCurrency(walletBalance, currency)}
+              </span>
             </button>
             <button
               type="button"
@@ -173,7 +181,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">Task Rewards Earned</div>
             <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-              {formatMoney(approvedEarned)}
+              {formatCurrency(approvedEarned, currency)}
             </div>
           </div>
         </div>
@@ -229,7 +237,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 </div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                   {isAdmin
-                    ? 'Open the Admin Task Manager tab to add a new task website and set its task fee.'
+                    ? 'Open the Admin Task Manager tab to add a new task website and set its task reward.'
                     : 'Please check back soon when new website review tasks are published.'}
                 </p>
                 {isAdmin && (
@@ -259,7 +267,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             {task.category}
                           </div>
                           <div className="text-sm font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
-                            +{formatMoney(task.fee)} Fee
+                            +{formatCurrency(task.fee, currency)}
                           </div>
                         </div>
                         <h2 className="mt-1.5 text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
@@ -295,7 +303,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             {existingSub.status === 'approved' ? (
                               <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                Approved (+{formatMoney(existingSub.fee)} added)
+                                Approved (+{formatCurrency(existingSub.fee, currency)} added)
                               </span>
                             ) : existingSub.status === 'rejected' ? (
                               <span className="inline-flex items-center gap-1 font-semibold text-red-600 dark:text-red-400">
@@ -344,7 +352,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             type="submit"
                             className="w-full h-9 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold transition-colors"
                           >
-                            Submit Task ({formatMoney(task.fee)} Fee)
+                            Submit Task ({formatCurrency(task.fee, currency)} Reward)
                           </button>
                         </form>
                       )}
@@ -370,7 +378,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                     <tr>
                       <th className="px-4 py-3 font-semibold">Website Task</th>
                       <th className="px-4 py-3 font-semibold">Proof / Note</th>
-                      <th className="px-4 py-3 font-semibold">Fee</th>
+                      <th className="px-4 py-3 font-semibold">Reward</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
                       <th className="px-4 py-3 font-semibold">Submitted</th>
                     </tr>
@@ -399,8 +407,8 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
-                          {formatMoney(s.fee)}
+                        <td className="px-4 py-3 font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                          {formatCurrency(s.fee, currency)}
                         </td>
                         <td className="px-4 py-3 font-semibold capitalize">
                           <span
@@ -438,8 +446,9 @@ export const TasksView: React.FC<TasksViewProps> = ({
                     Add New Website Task
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Enter the task website name/title, URL, and task fee added to user wallets on
-                    approval.
+                    Base reward is set in USDT and automatically shown as{' '}
+                    <span className="font-semibold">BDT (৳)</span> in Bangladesh or{' '}
+                    <span className="font-semibold">USDT</span> internationally.
                   </p>
                 </div>
                 <button
@@ -480,17 +489,22 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   required
                   className="md:col-span-2 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
                 />
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  max="10000"
-                  value={feeInput}
-                  onChange={(e) => setFeeInput(e.target.value)}
-                  placeholder="Fee ($)"
-                  required
-                  className="md:col-span-2 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
-                />
+                <div className="md:col-span-2 space-y-1">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    max="10000"
+                    value={feeInput}
+                    onChange={(e) => setFeeInput(e.target.value)}
+                    placeholder="Fee (USDT)"
+                    required
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  />
+                  <div className="text-[10px] font-mono text-slate-400 px-1">
+                    ≈ ৳{usdtToBdt(Number(feeInput) || 0).toLocaleString('en-US')} BDT
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={description}
@@ -515,7 +529,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   User Task Submissions ({adminSubmissions.length})
                 </h3>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Approving adds task fee directly to the user&apos;s Wallet
+                  Approving credits reward directly to the user&apos;s Wallet
                 </span>
               </div>
 
@@ -536,7 +550,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             {sub.taskTitle}
                           </span>
                           <span className="text-xs font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
-                            {formatMoney(sub.fee)}
+                            {formatCurrency(sub.fee, currency)}
                           </span>
                           <span
                             className={`text-[11px] font-semibold capitalize ${
@@ -584,7 +598,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             }
                             className="h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap"
                           >
-                            Approve &amp; Pay {formatMoney(sub.fee)}
+                            Approve &amp; Pay {formatCurrency(sub.fee, currency)}
                           </button>
                           <button
                             type="button"
@@ -635,7 +649,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                             {t.title}
                           </span>
                           <span className="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
-                            {formatMoney(t.fee)}
+                            {formatCurrency(t.fee, currency)}
                           </span>
                           <span
                             className={`text-[11px] font-semibold capitalize ${

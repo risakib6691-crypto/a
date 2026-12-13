@@ -250,6 +250,17 @@ export async function loadAllWithdrawalsAdmin(): Promise<WithdrawRequest[]> {
   }
 }
 
+export async function loadAllWalletsAdmin(): Promise<WalletAccount[]> {
+  const path = 'wallets';
+  try {
+    const q = query(collection(db, 'wallets'), orderBy('updatedAt', 'desc'), limit(500));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => mapWalletDoc(d.id, d.data()));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
 export async function requestWithdrawal(params: {
   uid: string;
   userEmail: string;
@@ -483,6 +494,82 @@ export async function createWebsiteTask(params: {
   };
 }
 
+export async function createWebsiteTasksBulk(params: {
+  items: Array<{
+    title: string;
+    websiteUrl: string;
+    category: string;
+    description: string;
+    fee: number;
+    status?: 'active' | 'paused';
+  }>;
+  createdBy: string;
+}): Promise<WebsiteTask[]> {
+  const createdBy = sanitizeDocId(params.createdBy);
+  if (!params.items.length) {
+    throw new Error('No tasks provided to publish.');
+  }
+  if (params.items.length > 100) {
+    throw new Error('Maximum 100 tasks can be added in a single batch.');
+  }
+
+  const batch = writeBatch(db);
+  const created: WebsiteTask[] = [];
+  const nowIso = new Date().toISOString();
+
+  params.items.forEach((raw, idx) => {
+    const title = raw.title.trim().slice(0, 160);
+    const websiteUrl = raw.websiteUrl.trim().slice(0, 500);
+    const category = (raw.category.trim() || 'Website Audit').slice(0, 60);
+    const description = raw.description.trim().slice(0, 1000);
+    const fee = roundMoney(raw.fee);
+    const status: 'active' | 'paused' = raw.status === 'paused' ? 'paused' : 'active';
+
+    if (title.length < 2) {
+      throw new Error(`Task #${idx + 1}: title must be at least 2 characters.`);
+    }
+    if (!isValidWebsiteUrl(websiteUrl)) {
+      throw new Error(`Task #${idx + 1}: Website URL must start with http:// or https://.`);
+    }
+    if (fee <= 0 || fee > 10000) {
+      throw new Error(`Task #${idx + 1}: fee must be between $0.01 and $10,000.00.`);
+    }
+
+    const id = sanitizeDocId(`tsk_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`);
+    batch.set(doc(db, 'tasks', id), {
+      id,
+      title,
+      websiteUrl,
+      category,
+      description,
+      fee,
+      status,
+      createdBy,
+      createdAt: serverTimestamp(),
+    });
+
+    created.push({
+      id,
+      title,
+      websiteUrl,
+      category,
+      description,
+      fee,
+      status,
+      createdBy,
+      createdAt: nowIso,
+    });
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'tasks/bulk');
+  }
+
+  return created;
+}
+
 export async function toggleTaskStatus(task: WebsiteTask): Promise<'active' | 'paused'> {
   const safeId = sanitizeDocId(task.id);
   const nextStatus: 'active' | 'paused' = task.status === 'active' ? 'paused' : 'active';
@@ -494,6 +581,47 @@ export async function toggleTaskStatus(task: WebsiteTask): Promise<'active' | 'p
     handleFirestoreError(error, OperationType.UPDATE, `tasks/${safeId}`);
   }
   return nextStatus;
+}
+
+export async function updateWebsiteTask(params: {
+  taskId: string;
+  title: string;
+  websiteUrl: string;
+  category: string;
+  description: string;
+  fee: number;
+  status: 'active' | 'paused';
+}): Promise<void> {
+  const safeId = sanitizeDocId(params.taskId);
+  const title = params.title.trim().slice(0, 160);
+  const websiteUrl = params.websiteUrl.trim().slice(0, 500);
+  const category = (params.category.trim() || 'Website Review').slice(0, 60);
+  const description = params.description.trim().slice(0, 1000);
+  const fee = roundMoney(params.fee);
+  const status: 'active' | 'paused' = params.status === 'paused' ? 'paused' : 'active';
+
+  if (title.length < 2) {
+    throw new Error('Task title must be at least 2 characters.');
+  }
+  if (!isValidWebsiteUrl(websiteUrl)) {
+    throw new Error('Website URL must start with http:// or https://.');
+  }
+  if (fee <= 0 || fee > 10000) {
+    throw new Error('Task fee must be greater than $0.00 and up to $10,000.00.');
+  }
+
+  try {
+    await updateDoc(doc(db, 'tasks', safeId), {
+      title,
+      websiteUrl,
+      category,
+      description,
+      fee,
+      status,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `tasks/${safeId}`);
+  }
 }
 
 export async function deleteWebsiteTask(taskId: string): Promise<void> {
@@ -510,11 +638,11 @@ export async function seedStarterWebsiteTasks(adminUid: string): Promise<Website
   const starters = [
     {
       id: 'tsk_starter_boxreview',
-      title: 'Review Box Review Portal & Navigation Speed',
+      title: 'Review Box Review Website & Navigation Speed',
       websiteUrl: 'https://asmedia.cyou/',
       category: 'Website Audit',
       description:
-        'Visit the homepage, check News & Finance article cards on mobile/desktop, and submit your usability feedback.',
+        'Visit the homepage, check layout and responsiveness on mobile/desktop, and submit your usability feedback.',
       fee: 1.5,
     },
     {

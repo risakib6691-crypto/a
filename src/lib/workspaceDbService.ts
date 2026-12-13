@@ -28,7 +28,7 @@ import { handleFirestoreError, OperationType } from './signInTracker';
 export const DEFAULT_PREFERENCES: UserPreferences = {
   density: 'comfortable',
   signature: 'Box Review Workspace',
-  defaultView: 'portal',
+  defaultView: 'tasks',
   theme: 'light',
   autoSyncInbox: false,
 };
@@ -236,13 +236,12 @@ export async function loadWorkspaceDb(uid: string): Promise<WorkspaceDatabaseSta
         density: d.density === 'compact' ? 'compact' : 'comfortable',
         signature: typeof d.signature === 'string' ? d.signature : DEFAULT_PREFERENCES.signature,
         defaultView:
-          d.defaultView === 'portal' ||
           d.defaultView === 'tasks' ||
           d.defaultView === 'wallet' ||
           d.defaultView === 'database' ||
           d.defaultView === 'contacts'
             ? d.defaultView
-            : 'portal',
+            : 'tasks',
         theme: d.theme === 'dark' ? 'dark' : 'light',
         autoSyncInbox: false,
       };
@@ -411,13 +410,12 @@ export async function savePreferencesToDb(
     density: prefs.density === 'compact' ? 'compact' : 'comfortable',
     signature: prefs.signature.slice(0, 500),
     defaultView:
-      prefs.defaultView === 'portal' ||
       prefs.defaultView === 'tasks' ||
       prefs.defaultView === 'wallet' ||
       prefs.defaultView === 'database' ||
       prefs.defaultView === 'contacts'
         ? prefs.defaultView
-        : 'portal',
+        : 'tasks',
     theme: prefs.theme === 'dark' ? 'dark' : 'light',
     autoSyncInbox: false,
   };

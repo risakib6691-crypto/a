@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { LogOut, Moon, Sun } from 'lucide-react';
+import { AdminDashboardView } from './components/AdminDashboardView';
 import { AuthGate } from './components/AuthGate';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { LegalPagesView } from './components/LegalPagesView';
-import { PortalHome } from './components/PortalHome';
 import { SignInAnalyticsView } from './components/SignInAnalyticsView';
 import { TasksView } from './components/TasksView';
 import { WalletView } from './components/WalletView';
@@ -17,20 +17,28 @@ import {
   logout,
 } from './lib/googleAuth';
 import {
+  detectLiveIpGeo,
+  formatCurrency,
+  formatCurrencyShort,
+  resolveCurrencyForCountry,
+} from './lib/ipTrackingService';
+import {
+  checkAdminAccess,
   ensureUserSignInRecorded,
   fetchMySignInProfile,
   fetchOwnerSignInAnalytics,
-  isOwnerAdmin,
   recordUserSignIn,
 } from './lib/signInTracker';
+import { ParsedTaskCodeItem } from './lib/taskCodeParser';
 import {
   createWebsiteTask,
+  createWebsiteTasksBulk,
   deleteWebsiteTask,
   ensureAndLoadWallet,
-  formatMoney,
   loadActiveTasks,
   loadAllSubmissionsAdmin,
   loadAllTasksAdmin,
+  loadAllWalletsAdmin,
   loadAllWithdrawalsAdmin,
   loadUserSubmissions,
   loadUserWalletTransactions,
@@ -41,6 +49,7 @@ import {
   seedStarterWebsiteTasks,
   submitWebsiteTask,
   toggleTaskStatus,
+  updateWebsiteTask,
 } from './lib/taskWalletService';
 import {
   addContactInDb,
@@ -56,6 +65,7 @@ import {
 import {
   AppView,
   ConfirmDialogState,
+  CurrencyCode,
   CustomFolder,
   SignInAnalyticsSummary,
   TaskSubmission,
@@ -93,11 +103,14 @@ export default function App() {
       const params = new URLSearchParams(window.location.search);
       const page = params.get('page');
       const path = window.location.pathname.toLowerCase();
+      if (params.has('admin') || page === 'admin' || path === '/admin') return 'admin';
       if (page === 'privacy' || path === '/privacy') return 'privacy';
       if (page === 'terms' || path === '/terms') return 'terms';
     }
-    return 'portal';
+    return 'tasks';
   });
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminChecking, setAdminChecking] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -116,6 +129,7 @@ export default function App() {
   const [mySubmissions, setMySubmissions] = useState<TaskSubmission[]>([]);
   const [adminSubmissions, setAdminSubmissions] = useState<TaskSubmission[]>([]);
   const [wallet, setWallet] = useState<WalletAccount | null>(null);
+  const [allWallets, setAllWallets] = useState<WalletAccount[]>([]);
   const [myWithdrawals, setMyWithdrawals] = useState<WithdrawRequest[]>([]);
   const [adminWithdrawals, setAdminWithdrawals] = useState<WithdrawRequest[]>([]);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
@@ -123,6 +137,9 @@ export default function App() {
 
   // Confirmation modal
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CLOSED_CONFIRM);
+
+  // Background IP country detection (BD -> BDT + bKash/Nagad, Other -> USDT)
+  const [currency, setCurrency] = useState<CurrencyCode>('USDT');
 
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -132,45 +149,82 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    detectLiveIpGeo()
+      .then((geo) => {
+        if (!active) return;
+        setCurrency(resolveCurrencyForCountry(geo.countryCode));
+      })
+      .catch(() => {
+        if (!active) return;
+        setCurrency('USDT');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
-  const openLegalPage = useCallback((page: 'privacy' | 'terms') => {
+  const navigateView = useCallback((nextView: AppView) => {
     if (typeof window !== 'undefined') {
-      window.history.replaceState({}, '', `/?page=${page}`);
+      if (nextView === 'admin') {
+        window.history.replaceState({}, '', '/?admin');
+      } else if (nextView === 'privacy' || nextView === 'terms') {
+        window.history.replaceState({}, '', `/?page=${nextView}`);
+      } else {
+        window.history.replaceState({}, '', '/');
+      }
     }
-    setActiveView(page);
+    setActiveView(nextView);
   }, []);
 
-  const refreshSignInAnalytics = useCallback(async (user: User | null) => {
-    if (!user) {
-      setSignInSummary(null);
-      setMySignInProfile(null);
-      return;
-    }
-    setSignInLoading(true);
-    setSignInError(null);
-    try {
-      const mine = await fetchMySignInProfile(user.uid);
-      setMySignInProfile(mine);
-      if (isOwnerAdmin(user)) {
-        const summary = await fetchOwnerSignInAnalytics();
-        setSignInSummary(summary);
+  const openLegalPage = useCallback(
+    (page: 'privacy' | 'terms') => {
+      navigateView(page);
+    },
+    [navigateView]
+  );
+
+  const refreshSignInAnalytics = useCallback(
+    async (user: User | null, adminOverride?: boolean) => {
+      if (!user) {
+        setSignInSummary(null);
+        setMySignInProfile(null);
+        return;
       }
-    } catch (err: unknown) {
-      setSignInError(err instanceof Error ? err.message : 'Failed to load sign-in analytics.');
-    } finally {
-      setSignInLoading(false);
-    }
-  }, []);
+      setSignInLoading(true);
+      setSignInError(null);
+      try {
+        const mine = await fetchMySignInProfile(user.uid);
+        setMySignInProfile(mine);
+        const adminFlag =
+          typeof adminOverride === 'boolean' ? adminOverride : await checkAdminAccess(user);
+        if (adminFlag) {
+          const summary = await fetchOwnerSignInAnalytics();
+          setSignInSummary(summary);
+        } else {
+          setSignInSummary(null);
+        }
+      } catch (err: unknown) {
+        setSignInError(err instanceof Error ? err.message : 'Failed to load sign-in analytics.');
+      } finally {
+        setSignInLoading(false);
+      }
+    },
+    []
+  );
 
   const refreshTaskWalletState = useCallback(
-    async (user: User | null) => {
+    async (user: User | null, adminOverride?: boolean) => {
       if (!user) {
         setTasks([]);
         setMySubmissions([]);
         setAdminSubmissions([]);
         setWallet(null);
+        setAllWallets([]);
         setMyWithdrawals([]);
         setAdminWithdrawals([]);
         setWalletTransactions([]);
@@ -178,7 +232,8 @@ export default function App() {
       }
       setTaskWalletLoading(true);
       try {
-        const adminFlag = isOwnerAdmin(user);
+        const adminFlag =
+          typeof adminOverride === 'boolean' ? adminOverride : await checkAdminAccess(user);
         const [walletAcc, loadedTasks, userSubs, userWithdraws, userTxs] = await Promise.all([
           ensureAndLoadWallet(user.uid),
           adminFlag ? loadAllTasksAdmin() : loadActiveTasks(),
@@ -193,15 +248,18 @@ export default function App() {
         setWalletTransactions(userTxs);
 
         if (adminFlag) {
-          const [allSubs, allWithdraws] = await Promise.all([
+          const [allSubs, allWithdraws, walletsList] = await Promise.all([
             loadAllSubmissionsAdmin(),
             loadAllWithdrawalsAdmin(),
+            loadAllWalletsAdmin(),
           ]);
           setAdminSubmissions(allSubs);
           setAdminWithdrawals(allWithdraws);
+          setAllWallets(walletsList);
         } else {
           setAdminSubmissions([]);
           setAdminWithdrawals([]);
+          setAllWallets([]);
         }
       } catch (err: unknown) {
         showToast(
@@ -215,6 +273,24 @@ export default function App() {
     [showToast]
   );
 
+  const syncSignedInUser = useCallback(
+    async (user: User) => {
+      setAdminChecking(true);
+      try {
+        const adminFlag = await checkAdminAccess(user);
+        setIsAdmin(adminFlag);
+        await ensureUserSignInRecorded(user);
+        await Promise.all([
+          refreshSignInAnalytics(user, adminFlag),
+          refreshTaskWalletState(user, adminFlag),
+        ]);
+      } finally {
+        setAdminChecking(false);
+      }
+    },
+    [refreshSignInAnalytics, refreshTaskWalletState]
+  );
+
   // Auth listener + Google One Tap initialization
   useEffect(() => {
     const unsubscribe = initAuth(
@@ -222,11 +298,12 @@ export default function App() {
         setFirebaseUser(user);
         setAuthResolved(true);
         setAuthError(null);
-        void ensureUserSignInRecorded(user).then(() => refreshSignInAnalytics(user));
-        void refreshTaskWalletState(user);
+        void syncSignedInUser(user);
       },
       () => {
         setFirebaseUser(null);
+        setIsAdmin(false);
+        setAdminChecking(false);
         setWorkspaceDb(null);
         setSignInSummary(null);
         setMySignInProfile(null);
@@ -234,6 +311,7 @@ export default function App() {
         setMySubmissions([]);
         setAdminSubmissions([]);
         setWallet(null);
+        setAllWallets([]);
         setMyWithdrawals([]);
         setAdminWithdrawals([]);
         setWalletTransactions([]);
@@ -244,17 +322,14 @@ export default function App() {
     initGoogleOneTap(
       (user) => {
         setFirebaseUser(user);
-        void recordUserSignIn(user, 'google_one_tap', true).then(() =>
-          refreshSignInAnalytics(user)
-        );
-        void refreshTaskWalletState(user);
+        void recordUserSignIn(user, 'google_one_tap', true).then(() => syncSignedInUser(user));
         showToast(`Signed in via Google One Tap as ${user.displayName || user.email}`);
       },
       (status) => setOneTapStatus(status)
     );
 
     return () => unsubscribe();
-  }, [showToast, refreshSignInAnalytics, refreshTaskWalletState]);
+  }, [showToast, syncSignedInUser]);
 
   const handleGoogleSignIn = async () => {
     setIsSigningIn(true);
@@ -263,7 +338,7 @@ export default function App() {
       const user = await googleSignIn(firebaseUser?.email);
       setFirebaseUser(user);
       await recordUserSignIn(user, 'google_popup', true);
-      await refreshSignInAnalytics(user);
+      await syncSignedInUser(user);
       showToast(`Welcome to Box Review, ${user.displayName || user.email}`);
     } catch (err: unknown) {
       const message =
@@ -274,9 +349,18 @@ export default function App() {
     }
   };
 
+  const handleSwitchAccount = async () => {
+    await logout();
+    setFirebaseUser(null);
+    setIsAdmin(false);
+    await handleGoogleSignIn();
+  };
+
   const handleLogout = async () => {
     await logout();
     setFirebaseUser(null);
+    setIsAdmin(false);
+    setAdminChecking(false);
     setWorkspaceDb(null);
     setSignInSummary(null);
     setMySignInProfile(null);
@@ -284,10 +368,11 @@ export default function App() {
     setMySubmissions([]);
     setAdminSubmissions([]);
     setWallet(null);
+    setAllWallets([]);
     setMyWithdrawals([]);
     setAdminWithdrawals([]);
     setWalletTransactions([]);
-    setActiveView('portal');
+    navigateView('tasks');
     showToast('Signed out cleanly.');
   };
 
@@ -302,7 +387,9 @@ export default function App() {
       }
       if (db.preferences.defaultView) {
         const preferred = db.preferences.defaultView;
-        setActiveView((prev) => (prev === 'privacy' || prev === 'terms' ? prev : preferred));
+        setActiveView((prev) =>
+          prev === 'privacy' || prev === 'terms' || prev === 'admin' ? prev : preferred
+        );
       }
     } catch (err: unknown) {
       showToast(
@@ -546,11 +633,12 @@ export default function App() {
   // Task & Wallet Explicit Confirmation Handlers
   const handleRequestSubmitTask = (task: WebsiteTask, proofText: string) => {
     if (!firebaseUser) return;
+    const rewardLabel = formatCurrency(task.fee, currency);
     setConfirmState({
       isOpen: true,
       title: `Submit task "${task.title}"?`,
-      description: `Submit your completion proof for ${task.websiteUrl}. Once verified, ${formatMoney(task.fee)} will be added to your Wallet.`,
-      confirmLabel: `Submit (${formatMoney(task.fee)} Fee)`,
+      description: `Submit your completion proof for ${task.websiteUrl}. Once verified, ${rewardLabel} will be added to your Wallet.`,
+      confirmLabel: `Submit (${rewardLabel})`,
       onConfirm: async () => {
         try {
           await submitWebsiteTask({
@@ -580,7 +668,7 @@ export default function App() {
     setConfirmState({
       isOpen: true,
       title: `Publish website task "${payload.title}"?`,
-      description: `Website: ${payload.websiteUrl} · Task fee: ${formatMoney(payload.fee)}.`,
+      description: `Website: ${payload.websiteUrl} · Reward: ${formatCurrency(payload.fee, currency)}.`,
       confirmLabel: 'Publish Task',
       onConfirm: async () => {
         try {
@@ -588,10 +676,37 @@ export default function App() {
             ...payload,
             createdBy: firebaseUser.uid,
           });
-          await refreshTaskWalletState(firebaseUser);
+          await refreshTaskWalletState(firebaseUser, isAdmin);
           showToast(`Published task "${payload.title}".`);
         } catch (err: unknown) {
           showToast(err instanceof Error ? err.message : 'Failed to create task.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestCreateTasksBulk = (items: ParsedTaskCodeItem[]) => {
+    if (!firebaseUser || items.length === 0) return;
+    const summaryTitles = items.slice(0, 3).map((t) => t.title).join(', ');
+    const more = items.length > 3 ? ` (+${items.length - 3} more)` : '';
+    setConfirmState({
+      isOpen: true,
+      title: `Publish ${items.length} task${items.length === 1 ? '' : 's'} from code?`,
+      description: `Tasks: ${summaryTitles}${more}.`,
+      confirmLabel: `Publish ${items.length} Task${items.length === 1 ? '' : 's'}`,
+      onConfirm: async () => {
+        try {
+          const created = await createWebsiteTasksBulk({
+            items,
+            createdBy: firebaseUser.uid,
+          });
+          await refreshTaskWalletState(firebaseUser, isAdmin);
+          showToast(`Published ${created.length} task${created.length === 1 ? '' : 's'} from code.`);
+        } catch (err: unknown) {
+          showToast(
+            err instanceof Error ? err.message : 'Failed to publish tasks from code.',
+            'error'
+          );
         }
       },
     });
@@ -634,8 +749,40 @@ export default function App() {
       onConfirm: async () => {
         try {
           await toggleTaskStatus(task);
-          await refreshTaskWalletState(firebaseUser);
+          await refreshTaskWalletState(firebaseUser, isAdmin);
           showToast(`Task ${nextLabel.toLowerCase()}d.`);
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to update task.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestUpdateTask = (
+    task: WebsiteTask,
+    updates: {
+      title: string;
+      websiteUrl: string;
+      category: string;
+      description: string;
+      fee: number;
+      status: 'active' | 'paused';
+    }
+  ) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: `Save changes to "${updates.title}"?`,
+      description: `Reward: ${formatCurrency(updates.fee, currency)} (${updates.fee.toFixed(2)} USDT) · Status: ${updates.status}.`,
+      confirmLabel: 'Save Changes',
+      onConfirm: async () => {
+        try {
+          await updateWebsiteTask({
+            taskId: task.id,
+            ...updates,
+          });
+          await refreshTaskWalletState(firebaseUser, isAdmin);
+          showToast(`Updated task "${updates.title}".`);
         } catch (err: unknown) {
           showToast(err instanceof Error ? err.message : 'Failed to update task.', 'error');
         }
@@ -669,17 +816,18 @@ export default function App() {
     reviewNote: string
   ) => {
     if (!firebaseUser) return;
+    const rewardLabel = formatCurrency(submission.fee, currency);
     setConfirmState({
       isOpen: true,
       title:
         decision === 'approved'
-          ? `Approve & pay ${formatMoney(submission.fee)} to ${submission.userName}?`
+          ? `Approve & pay ${rewardLabel} to ${submission.userName}?`
           : `Reject submission from ${submission.userName}?`,
       description:
         decision === 'approved'
-          ? `Credits ${formatMoney(submission.fee)} directly into ${submission.userEmail}'s Wallet.`
+          ? `Credits ${rewardLabel} directly into ${submission.userEmail}'s Wallet.`
           : `Marks submission as rejected without crediting the wallet.`,
-      confirmLabel: decision === 'approved' ? `Approve & Add ${formatMoney(submission.fee)}` : 'Reject',
+      confirmLabel: decision === 'approved' ? `Approve & Add ${rewardLabel}` : 'Reject',
       destructive: decision === 'rejected',
       onConfirm: async () => {
         try {
@@ -687,7 +835,7 @@ export default function App() {
           await refreshTaskWalletState(firebaseUser);
           showToast(
             decision === 'approved'
-              ? `Approved & added ${formatMoney(submission.fee)} to wallet.`
+              ? `Approved & added ${rewardLabel} to wallet.`
               : 'Submission rejected.'
           );
         } catch (err: unknown) {
@@ -703,11 +851,12 @@ export default function App() {
     accountDetails: string;
   }) => {
     if (!firebaseUser) return;
+    const amountLabel = formatCurrency(payload.amount, currency);
     setConfirmState({
       isOpen: true,
-      title: `Withdraw ${formatMoney(payload.amount)} via ${payload.method}?`,
+      title: `Withdraw ${amountLabel} via ${payload.method}?`,
       description: `Funds will be held from your available balance and sent to ${payload.accountDetails} after review.`,
-      confirmLabel: `Confirm Withdraw (${formatMoney(payload.amount)})`,
+      confirmLabel: `Confirm Withdraw (${amountLabel})`,
       onConfirm: async () => {
         try {
           await requestWithdrawal({
@@ -719,7 +868,7 @@ export default function App() {
             accountDetails: payload.accountDetails,
           });
           await refreshTaskWalletState(firebaseUser);
-          showToast(`Withdraw request for ${formatMoney(payload.amount)} submitted.`);
+          showToast(`Withdraw request for ${amountLabel} submitted.`);
         } catch (err: unknown) {
           showToast(err instanceof Error ? err.message : 'Failed to submit withdrawal.', 'error');
         }
@@ -733,16 +882,17 @@ export default function App() {
     adminNote: string
   ) => {
     if (!firebaseUser) return;
+    const amountLabel = formatCurrency(request.amount, currency);
     setConfirmState({
       isOpen: true,
       title:
         decision === 'paid'
-          ? `Mark ${formatMoney(request.amount)} withdrawal as Paid?`
-          : `Reject & refund ${formatMoney(request.amount)} to ${request.userName}?`,
+          ? `Mark ${amountLabel} withdrawal as Paid?`
+          : `Reject & refund ${amountLabel} to ${request.userName}?`,
       description:
         decision === 'paid'
           ? `Confirm payout sent via ${request.method} (${request.accountDetails}).`
-          : `Returns ${formatMoney(request.amount)} back to ${request.userEmail}'s available wallet balance.`,
+          : `Returns ${amountLabel} back to ${request.userEmail}'s available wallet balance.`,
       confirmLabel: decision === 'paid' ? 'Mark Paid' : 'Reject & Refund',
       destructive: decision === 'rejected',
       onConfirm: async () => {
@@ -751,8 +901,8 @@ export default function App() {
           await refreshTaskWalletState(firebaseUser);
           showToast(
             decision === 'paid'
-              ? `Marked ${formatMoney(request.amount)} payout as paid.`
-              : `Rejected withdrawal and refunded ${formatMoney(request.amount)}.`
+              ? `Marked ${amountLabel} payout as paid.`
+              : `Rejected withdrawal and refunded ${amountLabel}.`
           );
         } catch (err: unknown) {
           showToast(err instanceof Error ? err.message : 'Failed to process withdrawal.', 'error');
@@ -761,20 +911,27 @@ export default function App() {
     });
   };
 
+  const pendingAdminBadgeCount =
+    adminWithdrawals.filter((w) => w.status === 'pending').length +
+    adminSubmissions.filter((s) => s.status === 'pending').length;
+
   const navItems = [
-    { id: 'portal' as const, label: 'Portal' },
     { id: 'tasks' as const, label: 'Tasks' },
     {
       id: 'wallet' as const,
-      label: firebaseUser && wallet ? `Wallet (${formatMoney(wallet.balance)})` : 'Wallet',
+      label:
+        firebaseUser && wallet
+          ? `Wallet (${formatCurrencyShort(wallet.balance, currency)})`
+          : 'Wallet',
     },
     { id: 'database' as const, label: 'Workspace' },
     { id: 'contacts' as const, label: 'Contacts' },
-    ...(isOwnerAdmin(firebaseUser)
+    ...(isAdmin
       ? [
           {
-            id: 'signins' as const,
-            label: signInSummary ? `Sign-Ins (${signInSummary.totalUsers})` : 'Sign-Ins',
+            id: 'admin' as const,
+            label:
+              pendingAdminBadgeCount > 0 ? `Admin (${pendingAdminBadgeCount})` : 'Admin',
           },
         ]
       : []),
@@ -787,14 +944,9 @@ export default function App() {
         {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
-          onClick={() => setActiveView('portal')}
+          onClick={() => navigateView('tasks')}
           className="inline-flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight text-[#6001D2] dark:text-purple-400 font-display whitespace-nowrap shrink-0"
         >
-          <img
-            src="/assets/aistudio/images_8fb266c6.jpg"
-            alt="Box Review logo"
-            className="h-8 w-8 rounded-lg object-cover bg-white border border-slate-200 dark:border-slate-700 shrink-0"
-          />
           <span>Box Review</span>
         </button>
 
@@ -807,9 +959,10 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  setActiveView(item.id);
-                  if (item.id === 'signins') {
-                    void refreshSignInAnalytics(firebaseUser);
+                  navigateView(item.id);
+                  if (item.id === 'admin') {
+                    void refreshSignInAnalytics(firebaseUser, isAdmin);
+                    void refreshTaskWalletState(firebaseUser, isAdmin);
                   }
                 }}
                 className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
@@ -879,9 +1032,10 @@ export default function App() {
             key={item.id}
             type="button"
             onClick={() => {
-              setActiveView(item.id);
-              if (item.id === 'signins') {
-                void refreshSignInAnalytics(firebaseUser);
+              navigateView(item.id);
+              if (item.id === 'admin') {
+                void refreshSignInAnalytics(firebaseUser, isAdmin);
+                void refreshTaskWalletState(firebaseUser, isAdmin);
               }
             }}
             className={`px-3 py-1.5 rounded-md whitespace-nowrap ${
@@ -899,56 +1053,63 @@ export default function App() {
       {activeView === 'privacy' || activeView === 'terms' ? (
         <LegalPagesView
           page={activeView}
-          onBack={() => {
-            if (typeof window !== 'undefined') {
-              window.history.replaceState({}, '', '/');
-            }
-            setActiveView('portal');
-          }}
-          onSwitchPage={(p) => {
-            if (typeof window !== 'undefined') {
-              window.history.replaceState({}, '', `/?page=${p}`);
-            }
-            setActiveView(p);
-          }}
+          onBack={() => navigateView('tasks')}
+          onSwitchPage={(p) => navigateView(p)}
         />
       ) : !authResolved ? (
         <div className="flex-1 flex items-center justify-center p-10 text-sm text-slate-500">
           Initializing Box Review session...
         </div>
-      ) : !firebaseUser && activeView !== 'portal' ? (
+      ) : activeView === 'admin' ? (
+        <AdminDashboardView
+          firebaseUser={firebaseUser}
+          isAdmin={isAdmin}
+          adminChecking={adminChecking}
+          isSigningIn={isSigningIn}
+          authError={authError}
+          loading={taskWalletLoading || signInLoading}
+          currency={currency}
+          tasks={tasks}
+          adminSubmissions={adminSubmissions}
+          adminWithdrawals={adminWithdrawals}
+          allWallets={allWallets}
+          signInSummary={signInSummary}
+          onGoogleSignIn={handleGoogleSignIn}
+          onSwitchAccount={() => void handleSwitchAccount()}
+          onExitAdmin={() => navigateView('tasks')}
+          onRefreshAll={() => {
+            void refreshSignInAnalytics(firebaseUser, isAdmin);
+            void refreshTaskWalletState(firebaseUser, isAdmin);
+          }}
+          onRequestCreateTask={handleRequestCreateTask}
+          onRequestCreateTasksBulk={handleRequestCreateTasksBulk}
+          onRequestUpdateTask={handleRequestUpdateTask}
+          onRequestSeedTasks={handleRequestSeedTasks}
+          onRequestToggleTaskStatus={handleRequestToggleTaskStatus}
+          onRequestDeleteTask={handleRequestDeleteTask}
+          onRequestReviewSubmission={handleRequestReviewSubmission}
+          onRequestProcessWithdrawal={handleRequestProcessWithdrawal}
+        />
+      ) : !firebaseUser ? (
         <AuthGate
           firebaseUser={firebaseUser}
           isSigningIn={isSigningIn}
           oneTapStatus={oneTapStatus}
           authError={authError}
           onGoogleSignIn={handleGoogleSignIn}
-          onBrowsePortal={() => setActiveView('portal')}
-          onOpenLegal={openLegalPage}
-        />
-      ) : activeView === 'portal' ? (
-        <PortalHome
-          isAuthenticated={Boolean(firebaseUser)}
-          userName={firebaseUser?.displayName || firebaseUser?.email || 'Guest'}
-          workspaceDb={workspaceDb}
-          walletBalance={wallet?.balance ?? 0}
-          activeTasksCount={tasks.filter((t) => t.status === 'active').length}
-          onOpenTasks={() => setActiveView('tasks')}
-          onOpenWallet={() => setActiveView('wallet')}
-          onOpenWorkspace={(tab) => setActiveView(tab === 'contacts' ? 'contacts' : 'database')}
-          onSignIn={handleGoogleSignIn}
           onOpenLegal={openLegalPage}
         />
       ) : activeView === 'tasks' ? (
         <TasksView
-          isAdmin={isOwnerAdmin(firebaseUser)}
+          isAdmin={isAdmin}
           loading={taskWalletLoading}
+          currency={currency}
           tasks={tasks}
           mySubmissions={mySubmissions}
           adminSubmissions={adminSubmissions}
           walletBalance={wallet?.balance ?? 0}
-          onRefresh={() => void refreshTaskWalletState(firebaseUser)}
-          onOpenWallet={() => setActiveView('wallet')}
+          onRefresh={() => void refreshTaskWalletState(firebaseUser, isAdmin)}
+          onOpenWallet={() => navigateView('wallet')}
           onRequestSubmitTask={handleRequestSubmitTask}
           onRequestCreateTask={handleRequestCreateTask}
           onRequestSeedTasks={handleRequestSeedTasks}
@@ -958,25 +1119,26 @@ export default function App() {
         />
       ) : activeView === 'wallet' ? (
         <WalletView
-          isAdmin={isOwnerAdmin(firebaseUser)}
+          isAdmin={isAdmin}
           loading={taskWalletLoading}
+          currency={currency}
           wallet={wallet}
           myWithdrawals={myWithdrawals}
           adminWithdrawals={adminWithdrawals}
           transactions={walletTransactions}
-          onRefresh={() => void refreshTaskWalletState(firebaseUser)}
-          onOpenTasks={() => setActiveView('tasks')}
+          onRefresh={() => void refreshTaskWalletState(firebaseUser, isAdmin)}
+          onOpenTasks={() => navigateView('tasks')}
           onRequestWithdraw={handleRequestWithdraw}
           onRequestProcessWithdrawal={handleRequestProcessWithdrawal}
         />
       ) : activeView === 'signins' ? (
         <SignInAnalyticsView
-          isAdmin={isOwnerAdmin(firebaseUser)}
+          isAdmin={isAdmin}
           loading={signInLoading}
           error={signInError}
           summary={signInSummary}
           myProfile={mySignInProfile}
-          onRefresh={() => void refreshSignInAnalytics(firebaseUser)}
+          onRefresh={() => void refreshSignInAnalytics(firebaseUser, isAdmin)}
         />
       ) : (
         <WorkspaceDbView
@@ -1007,6 +1169,39 @@ export default function App() {
           onRequestDeleteFolder={handleRequestDeleteFolder}
           onRequestSavePrefs={handleRequestSavePrefs}
         />
+      )}
+
+      {firebaseUser && activeView !== 'privacy' && activeView !== 'terms' && (
+        <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <div>
+              Box Review · <span className="font-medium text-slate-700 dark:text-slate-300">asmedia.cyou</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <a
+                href="/privacy.html"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openLegalPage('privacy');
+                }}
+                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+              >
+                Privacy Policy
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="/terms.html"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openLegalPage('terms');
+                }}
+                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+              >
+                Terms of Service
+              </a>
+            </div>
+          </div>
+        </footer>
       )}
 
       {/* Mandatory Explicit Confirmation Dialog */}

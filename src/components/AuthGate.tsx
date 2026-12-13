@@ -1,6 +1,6 @@
 import React from 'react';
 import { User } from 'firebase/auth';
-import { CheckCircle2, Database, Newspaper, ShieldCheck, Users } from 'lucide-react';
+import { CheckCircle2, Database, Globe, ShieldCheck, Users } from 'lucide-react';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface AuthGateProps {
@@ -9,7 +9,6 @@ interface AuthGateProps {
   oneTapStatus: 'idle' | 'ready' | 'dismissed' | 'unavailable';
   authError: string | null;
   onGoogleSignIn: () => void;
-  onBrowsePortal: () => void;
   onOpenLegal: (page: 'privacy' | 'terms') => void;
 }
 
@@ -19,7 +18,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   oneTapStatus,
   authError,
   onGoogleSignIn,
-  onBrowsePortal,
   onOpenLegal,
 }) => {
   return (
@@ -29,32 +27,25 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-[#6001D2] via-[#5300B8] to-[#3B0084] text-white">
           <div>
             <div className="inline-flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-white p-1 shadow-xs shrink-0 overflow-hidden">
-                <img
-                  src="/assets/aistudio/images_8fb266c6.jpg"
-                  alt="Box Review logo"
-                  className="h-full w-full object-contain"
-                />
-              </div>
               <span className="text-3xl font-extrabold tracking-tight font-display">Box Review</span>
             </div>
             <h1 className="mt-6 text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-balance">
-              Your Box Review News Portal &amp; Cloud Workspace.
+              Your Box Review Tasks, Wallet &amp; Cloud Workspace.
             </h1>
             <p className="mt-4 text-sm sm:text-base text-purple-100 leading-relaxed max-w-xl">
-              Sign in seamlessly with Google One Tap or Google Sign-In. Browse live news and
-              markets while your contacts, notes, custom folders, and preferences stay synced inside
-              your private cloud workspace.
+              Sign in seamlessly with Google One Tap or Google Sign-In. Complete website tasks,
+              track your wallet balance and withdrawals, and keep your contacts, notes, custom
+              folders, and preferences synced inside your private cloud workspace.
             </p>
           </div>
 
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-xl bg-white/10 p-4 border border-white/15">
-              <Newspaper className="h-5 w-5 text-purple-200" />
-              <div className="mt-2 text-sm font-semibold">Daily News &amp; Markets</div>
+              <Globe className="h-5 w-5 text-purple-200" />
+              <div className="mt-2 text-sm font-semibold">Website Tasks &amp; Wallet</div>
               <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Curated Tech, Finance, Science, and Lifestyle stories paired with live market
-                snapshots.
+                Complete website reviews, earn task rewards into your wallet, and request payouts
+                anytime.
               </p>
             </div>
             <div className="rounded-xl bg-white/10 p-4 border border-white/15">
@@ -93,7 +84,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             Sign in to Box Review
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Use Google One Tap or sign in below to unlock Website Tasks, Wallet &amp; Withdrawals,
+            Use Google One Tap or sign in below to access Website Tasks, Wallet &amp; Withdrawals,
             private contacts, notes, folders, and saved workspace preferences.
           </p>
 
@@ -136,14 +127,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               label={isSigningIn ? 'Signing in...' : 'Sign in with Google'}
               className="!w-full"
             />
-
-            <button
-              type="button"
-              onClick={onBrowsePortal}
-              className="w-full rounded-lg px-4 py-2.5 text-xs font-medium text-[#6001D2] dark:text-purple-300 hover:bg-[#6001D2]/5 dark:hover:bg-purple-950/40 transition-colors"
-            >
-              Browse Box Review News &amp; Finance Portal
-            </button>
           </div>
 
           <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-1.5">
