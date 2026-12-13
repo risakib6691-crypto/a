@@ -21,75 +21,84 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   onOpenLegal,
 }) => {
   return (
-    <div className="min-h-[calc(100vh-65px)] flex items-center justify-center px-4 py-10 bg-[#F6F8FA] dark:bg-slate-950">
-      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-        {/* Left Box Review Feature Story */}
-        <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-[#6001D2] via-[#5300B8] to-[#3B0084] text-white">
+    <div className="min-h-[calc(100vh-65px)] flex items-center justify-center px-4 py-10 bg-[#F1F4F7] dark:bg-[#0E1621]">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden shadow-sm">
+        {/* Left Telegram-Styled Brand & Feature Channel Card */}
+        <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-[#2AABEE] via-[#229ED9] to-[#1A84BC] text-white">
           <div>
             <div className="inline-flex items-center gap-3">
-              <span className="text-3xl font-extrabold tracking-tight font-display">Box Review</span>
+              <img
+                src="/assets/aistudio/images_8fb266c6.jpg"
+                alt="Box Review logo"
+                className="h-12 w-12 rounded-full bg-white p-1 object-contain shadow-sm shrink-0"
+              />
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight font-display">
+                Box Review
+              </span>
             </div>
             <h1 className="mt-6 text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-balance">
-              Your Box Review Tasks, Wallet &amp; Cloud Workspace.
+              Fast, Cloud-Synced Tasks, USDT Wallet &amp; Workspace.
             </h1>
-            <p className="mt-4 text-sm sm:text-base text-purple-100 leading-relaxed max-w-xl">
-              Sign in seamlessly with Google One Tap or Google Sign-In. Complete website tasks,
-              track your wallet balance and withdrawals, and keep your contacts, notes, custom
-              folders, and preferences synced inside your private cloud workspace.
+            <p className="mt-4 text-sm sm:text-base text-sky-50 leading-relaxed max-w-xl">
+              Sign in seamlessly with Google One Tap or Google Sign-In. Complete website review
+              tasks, track your USDT wallet balance and payouts, and keep your contacts, notes, and
+              folders synced instantly.
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-xl bg-white/10 p-4 border border-white/15">
-              <Globe className="h-5 w-5 text-purple-200" />
-              <div className="mt-2 text-sm font-semibold">Website Tasks &amp; Wallet</div>
-              <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Complete website reviews, earn task rewards into your wallet, and request payouts
-                anytime.
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="rounded-2xl bg-white/14 p-4 border border-white/20">
+              <Globe className="h-5 w-5 text-white" />
+              <div className="mt-2 text-sm font-semibold">Website Tasks &amp; USDT Wallet</div>
+              <p className="mt-1 text-xs text-sky-50/90 leading-relaxed">
+                Complete website reviews, earn USDT rewards into your wallet, and withdraw anytime.
               </p>
             </div>
-            <div className="rounded-xl bg-white/10 p-4 border border-white/15">
-              <Database className="h-5 w-5 text-purple-200" />
-              <div className="mt-2 text-sm font-semibold">Cloud Workspace Database</div>
-              <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Automatically stores your contacts, notes, custom folders, and workspace preferences
-                in your private cloud space.
+            <div className="rounded-2xl bg-white/14 p-4 border border-white/20">
+              <Database className="h-5 w-5 text-white" />
+              <div className="mt-2 text-sm font-semibold">Saved Cloud Workspace</div>
+              <p className="mt-1 text-xs text-sky-50/90 leading-relaxed">
+                Stores your contacts, notes, custom folders, and preferences synced across sessions.
               </p>
             </div>
-            <div className="rounded-xl bg-white/10 p-4 border border-white/15">
-              <Users className="h-5 w-5 text-purple-200" />
-              <div className="mt-2 text-sm font-semibold">Open for Everyone</div>
-              <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Multi-user ready: every person logs in with their own Google account and gets their
-                own private workspace.
+            <div className="rounded-2xl bg-white/14 p-4 border border-white/20">
+              <Users className="h-5 w-5 text-white" />
+              <div className="mt-2 text-sm font-semibold">Multi-User Ready</div>
+              <p className="mt-1 text-xs text-sky-50/90 leading-relaxed">
+                Every user signs in with their Google account and receives their own private space.
               </p>
             </div>
-            <div className="rounded-xl bg-white/10 p-4 border border-white/15">
-              <ShieldCheck className="h-5 w-5 text-purple-200" />
+            <div className="rounded-2xl bg-white/14 p-4 border border-white/20">
+              <ShieldCheck className="h-5 w-5 text-white" />
               <div className="mt-2 text-sm font-semibold">Privacy-First Sign-In</div>
-              <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Uses only your basic Google profile (name, email, photo)—never asks for restricted
-                mailbox or Drive scopes.
+              <p className="mt-1 text-xs text-sky-50/90 leading-relaxed">
+                Uses only your basic Google profile (name, email, photo) with zero unnecessary
+                permissions.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Right Box Review Sign-In / Google One Tap Card */}
-        <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-white dark:bg-slate-900">
-          <div className="text-xs font-semibold text-[#6001D2] dark:text-purple-300">
-            Box Review Account Access
+        {/* Right Telegram-Style Account Access Panel */}
+        <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-white dark:bg-[#17212B]">
+          <img
+            src="/assets/aistudio/images_8fb266c6.jpg"
+            alt="Box Review"
+            className="h-12 w-12 rounded-full bg-white p-1 object-contain border border-[#DFE5EC] dark:border-[#2B3948] shadow-xs mb-4"
+          />
+          <div className="text-xs font-semibold text-[#3390EC] dark:text-[#6AB2F2]">
+            Box Review Messenger-Style Workspace
           </div>
-          <h2 className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          <h2 className="mt-1.5 text-2xl font-bold text-[#1C2733] dark:text-[#F5F5F5] tracking-tight">
             Sign in to Box Review
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Use Google One Tap or sign in below to access Website Tasks, Wallet &amp; Withdrawals,
-            private contacts, notes, folders, and saved workspace preferences.
+          <p className="mt-2 text-sm text-[#707579] dark:text-[#AAB8C5] leading-relaxed">
+            Use Google One Tap or sign in below to access Website Tasks, USDT Wallet &amp;
+            Withdrawals, private contacts, notes, and folders.
           </p>
 
           {firebaseUser && (
-            <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5">
+            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] p-3.5">
               {firebaseUser.photoURL ? (
                 <img
                   src={firebaseUser.photoURL}
@@ -98,24 +107,24 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   className="h-10 w-10 rounded-full object-cover shrink-0"
                 />
               ) : (
-                <div className="h-10 w-10 rounded-full bg-[#6001D2] text-white flex items-center justify-center font-semibold text-sm shrink-0">
+                <div className="h-10 w-10 rounded-full bg-[#3390EC] text-white flex items-center justify-center font-semibold text-sm shrink-0">
                   {(firebaseUser.displayName || firebaseUser.email || 'B')[0].toUpperCase()}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <div className="text-sm font-semibold text-[#1C2733] dark:text-[#F5F5F5] truncate">
                   {firebaseUser.displayName || 'Google User'}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-xs text-[#707579] dark:text-[#7F91A4] truncate">
                   {firebaseUser.email}
                 </div>
               </div>
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
             </div>
           )}
 
           {authError && (
-            <div className="mt-4 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
+            <div className="mt-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {authError}
             </div>
           )}
@@ -125,14 +134,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               onClick={onGoogleSignIn}
               disabled={isSigningIn}
               label={isSigningIn ? 'Signing in...' : 'Sign in with Google'}
-              className="!w-full"
+              className="!w-full !rounded-xl"
             />
           </div>
 
-          <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-1.5">
+          <div className="mt-6 pt-5 border-t border-[#DFE5EC] dark:border-[#232E3C] text-xs text-[#707579] dark:text-[#7F91A4] space-y-1.5">
             <div>
               Google One Tap:{' '}
-              <span className="font-medium text-slate-700 dark:text-slate-200">
+              <span className="font-medium text-[#1C2733] dark:text-[#F5F5F5]">
                 {oneTapStatus === 'ready'
                   ? 'Active — look for the Google prompt'
                   : 'Use the Google Sign-In button above'}
@@ -149,11 +158,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   e.preventDefault();
                   onOpenLegal('privacy');
                 }}
-                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+                className="font-medium text-[#3390EC] dark:text-[#6AB2F2] hover:underline"
               >
                 Privacy Policy
               </a>
-              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+              <span aria-hidden="true" className="text-[#DFE5EC] dark:text-[#2B3948]">
                 ·
               </span>
               <a
@@ -162,7 +171,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   e.preventDefault();
                   onOpenLegal('terms');
                 }}
-                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+                className="font-medium text-[#3390EC] dark:text-[#6AB2F2] hover:underline"
               >
                 Terms of Service
               </a>

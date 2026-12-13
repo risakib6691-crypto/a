@@ -39,8 +39,8 @@ export function resolveActiveCountryCode(mode: IpTrackingMode, detectedCountryCo
   return (detectedCountryCode || 'US').toUpperCase();
 }
 
-export function resolveCurrencyForCountry(countryCode: string): CurrencyCode {
-  return countryCode.trim().toUpperCase() === 'BD' ? 'BDT' : 'USDT';
+export function resolveCurrencyForCountry(_countryCode: string): CurrencyCode {
+  return 'USDT';
 }
 
 export function roundAmount(value: number): number {

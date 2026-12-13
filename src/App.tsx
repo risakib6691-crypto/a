@@ -20,7 +20,6 @@ import {
   detectLiveIpGeo,
   formatCurrency,
   formatCurrencyShort,
-  resolveCurrencyForCountry,
 } from './lib/ipTrackingService';
 import {
   checkAdminAccess,
@@ -138,8 +137,9 @@ export default function App() {
   // Confirmation modal
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CLOSED_CONFIRM);
 
-  // Background IP country detection (BD -> BDT + bKash/Nagad, Other -> USDT)
-  const [currency, setCurrency] = useState<CurrencyCode>('USDT');
+  // Background IP country detection (BD -> bKash/Nagad payout options) with USDT currency everywhere
+  const currency: CurrencyCode = 'USDT';
+  const [isBdCountry, setIsBdCountry] = useState(false);
 
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -153,11 +153,11 @@ export default function App() {
     detectLiveIpGeo()
       .then((geo) => {
         if (!active) return;
-        setCurrency(resolveCurrencyForCountry(geo.countryCode));
+        setIsBdCountry(geo.countryCode.trim().toUpperCase() === 'BD');
       })
       .catch(() => {
         if (!active) return;
-        setCurrency('USDT');
+        setIsBdCountry(false);
       });
     return () => {
       active = false;
@@ -938,15 +938,20 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="h-16 sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 flex items-center justify-between gap-8">
+    <div className="min-h-screen flex flex-col bg-[#F1F4F7] dark:bg-[#0E1621] text-[#1C2733] dark:text-[#F5F5F5]">
+      {/* Strict 3-Zone Top Bar Contract — Telegram Header Style */}
+      <header className="h-16 sticky top-0 z-30 border-b border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] px-4 sm:px-6 flex items-center justify-between gap-8">
         {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
           onClick={() => navigateView('tasks')}
-          className="inline-flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight text-[#6001D2] dark:text-purple-400 font-display whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 text-lg sm:text-xl font-extrabold tracking-tight text-[#1C2733] dark:text-[#F5F5F5] font-display whitespace-nowrap shrink-0"
         >
+          <img
+            src="/assets/aistudio/images_8fb266c6.jpg"
+            alt="Box Review"
+            className="h-9 w-9 rounded-full bg-white p-0.5 object-contain border border-[#DFE5EC] dark:border-[#2B3948] shadow-xs shrink-0"
+          />
           <span>Box Review</span>
         </button>
 
@@ -965,10 +970,10 @@ export default function App() {
                     void refreshTaskWalletState(firebaseUser, isAdmin);
                   }
                 }}
-                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'border-[#6001D2] text-[#6001D2] dark:border-purple-400 dark:text-purple-300'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-[#3390EC] text-[#3390EC] dark:border-[#6AB2F2] dark:text-[#6AB2F2]'
+                    : 'border-transparent text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
                 }`}
               >
                 {item.label}
@@ -982,7 +987,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-full text-[#707579] hover:bg-[#F1F4F7] dark:text-[#7F91A4] dark:hover:bg-[#242F3D] transition-colors"
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             aria-label="Toggle color theme"
           >
@@ -999,17 +1004,17 @@ export default function App() {
                   className="h-8 w-8 rounded-full object-cover shrink-0"
                 />
               ) : (
-                <div className="h-8 w-8 rounded-full bg-[#6001D2] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#2AABEE] to-[#229ED9] text-white flex items-center justify-center text-xs font-bold shrink-0">
                   {(firebaseUser.displayName || firebaseUser.email || 'B')[0].toUpperCase()}
                 </div>
               )}
-              <span className="hidden sm:inline text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-[140px] truncate">
+              <span className="hidden sm:inline text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] max-w-[140px] truncate">
                 {firebaseUser.displayName || firebaseUser.email}
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-medium text-[#707579] dark:text-[#AAB8C5] hover:bg-[#F1F4F7] dark:hover:bg-[#242F3D] whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Sign out</span>
@@ -1026,7 +1031,7 @@ export default function App() {
       </header>
 
       {/* Mobile Navigation Strip */}
-      <div className="md:hidden flex items-center justify-around border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold overflow-x-auto">
+      <div className="md:hidden flex items-center justify-around border-b border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] px-2 py-1.5 text-xs font-semibold overflow-x-auto">
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -1038,10 +1043,10 @@ export default function App() {
                 void refreshTaskWalletState(firebaseUser, isAdmin);
               }
             }}
-            className={`px-3 py-1.5 rounded-md whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-full whitespace-nowrap ${
               activeView === item.id
-                ? 'bg-[#6001D2]/10 text-[#6001D2] dark:text-purple-300'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'bg-[#3390EC]/12 text-[#3390EC] dark:bg-[#2B5278]/60 dark:text-[#6AB2F2]'
+                : 'text-[#707579] dark:text-[#7F91A4]'
             }`}
           >
             {item.label}
@@ -1057,7 +1062,7 @@ export default function App() {
           onSwitchPage={(p) => navigateView(p)}
         />
       ) : !authResolved ? (
-        <div className="flex-1 flex items-center justify-center p-10 text-sm text-slate-500">
+        <div className="flex-1 flex items-center justify-center p-10 text-sm text-[#707579] dark:text-[#7F91A4]">
           Initializing Box Review session...
         </div>
       ) : activeView === 'admin' ? (
@@ -1122,6 +1127,7 @@ export default function App() {
           isAdmin={isAdmin}
           loading={taskWalletLoading}
           currency={currency}
+          isBdCountry={isBdCountry}
           wallet={wallet}
           myWithdrawals={myWithdrawals}
           adminWithdrawals={adminWithdrawals}
@@ -1172,10 +1178,11 @@ export default function App() {
       )}
 
       {firebaseUser && activeView !== 'privacy' && activeView !== 'terms' && (
-        <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <footer className="mt-auto border-t border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B]">
+          <div className="mx-auto max-w-[1320px] px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#707579] dark:text-[#7F91A4]">
             <div>
-              Box Review · <span className="font-medium text-slate-700 dark:text-slate-300">asmedia.cyou</span>
+              Box Review ·{' '}
+              <span className="font-medium text-[#1C2733] dark:text-[#F5F5F5]">asmedia.cyou</span>
             </div>
             <div className="flex items-center gap-3">
               <a
@@ -1184,7 +1191,7 @@ export default function App() {
                   e.preventDefault();
                   openLegalPage('privacy');
                 }}
-                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+                className="font-medium text-[#3390EC] dark:text-[#6AB2F2] hover:underline"
               >
                 Privacy Policy
               </a>
@@ -1195,7 +1202,7 @@ export default function App() {
                   e.preventDefault();
                   openLegalPage('terms');
                 }}
-                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+                className="font-medium text-[#3390EC] dark:text-[#6AB2F2] hover:underline"
               >
                 Terms of Service
               </a>
@@ -1214,10 +1221,10 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-5 right-5 z-50 rounded-lg px-4 py-2.5 text-xs font-semibold shadow-lg border ${
+          className={`fixed bottom-5 right-5 z-50 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-lg border ${
             toast.type === 'error'
               ? 'bg-red-600 text-white border-red-700'
-              : 'bg-slate-900 text-white border-slate-700 dark:bg-white dark:text-slate-900 dark:border-slate-200'
+              : 'bg-[#17212B] text-white border-[#2B3948] dark:bg-[#242F3D] dark:text-[#F5F5F5] dark:border-[#3390EC]/40'
           }`}
         >
           {toast.message}

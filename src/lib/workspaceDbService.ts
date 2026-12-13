@@ -77,7 +77,7 @@ async function ensureWorkspaceRootAndSeed(uid: string): Promise<void> {
   const batch = writeBatch(db);
 
   const starterFolders = [
-    { id: 'fld_priority', name: 'VIP & Priority', color: '#6001D2', query: 'priority' },
+    { id: 'fld_priority', name: 'VIP & Priority', color: '#3390EC', query: 'priority' },
     { id: 'fld_billing', name: 'Bills & Receipts', color: '#0F766E', query: 'billing' },
     { id: 'fld_reading', name: 'Saved Reading', color: '#B45309', query: 'reading' },
   ];
@@ -170,7 +170,7 @@ export async function loadWorkspaceDb(uid: string): Promise<WorkspaceDatabaseSta
       return {
         id: String(data.id || d.id),
         name: String(data.name || ''),
-        color: String(data.color || '#6001D2'),
+        color: String(data.color || '#3390EC'),
         query: String(data.query || ''),
         createdAt: toIsoString(data.createdAt),
       };

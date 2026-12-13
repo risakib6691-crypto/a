@@ -25,7 +25,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { formatCurrency, usdtToBdt } from '../lib/ipTrackingService';
+import { formatCurrency } from '../lib/ipTrackingService';
 import { OWNER_ADMIN_EMAIL } from '../lib/signInTracker';
 import {
   BULK_TASKS_CODE_TEMPLATE,
@@ -263,24 +263,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // 1. Not signed in yet on ?admin
   if (!firebaseUser) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 space-y-5 shadow-sm">
+      <div className="min-h-[calc(100vh-64px)] bg-[#F1F4F7] dark:bg-[#0E1621] flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-7 space-y-5 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-xl bg-[#6001D2]/10 dark:bg-purple-950/60 text-[#6001D2] dark:text-purple-300 flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-full bg-gradient-to-br from-[#2AABEE] to-[#229ED9] text-white flex items-center justify-center shrink-0">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              <h1 className="text-lg font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                 Box Review Admin Control
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
                 Sign in with your authorized Admin Google account to continue.
               </p>
             </div>
           </div>
 
           {authError && (
-            <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
+            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300">
               {authError}
             </div>
           )}
@@ -295,7 +295,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={onExitAdmin}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-semibold text-[#707579] dark:text-[#AAB8C5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Website
@@ -308,7 +308,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // 2. Verifying admin role
   if (adminChecking) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 flex items-center justify-center p-8 text-xs text-slate-500">
+      <div className="min-h-[calc(100vh-64px)] bg-[#F1F4F7] dark:bg-[#0E1621] flex items-center justify-center p-8 text-xs text-[#707579] dark:text-[#7F91A4]">
         Verifying admin permissions...
       </div>
     );
@@ -317,32 +317,37 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // 3. Signed in, but not an authorized admin
   if (!isAdmin) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="w-full max-w-lg rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-slate-900 p-7 space-y-4 shadow-sm">
+      <div className="min-h-[calc(100vh-64px)] bg-[#F1F4F7] dark:bg-[#0E1621] flex items-center justify-center p-4">
+        <div className="w-full max-w-lg rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-[#17212B] p-7 space-y-4 shadow-sm">
           <div className="flex items-start gap-3">
-            <div className="h-11 w-11 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <ShieldAlert className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              <h1 className="text-lg font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                 Admin Access Restricted
               </h1>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="mt-1 text-xs text-[#707579] dark:text-[#AAB8C5] leading-relaxed">
                 You are currently signed in as{' '}
-                <span className="font-semibold font-mono">{firebaseUser.email}</span>, which does
-                not have admin permissions on this database.
+                <span className="font-semibold font-mono text-[#1C2733] dark:text-[#F5F5F5]">
+                  {firebaseUser.email}
+                </span>
+                , which does not have admin permissions on this database.
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 space-y-2 text-xs">
-            <div className="text-slate-600 dark:text-slate-300">
+          <div className="rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] p-4 space-y-2 text-xs">
+            <div className="text-[#707579] dark:text-[#AAB8C5]">
               Sign in with the owner admin account (
-              <span className="font-mono font-semibold">{OWNER_ADMIN_EMAIL}</span>) or register
-              your UID in Firestore <span className="font-mono">/admins/&#123;uid&#125;</span>:
+              <span className="font-mono font-semibold text-[#1C2733] dark:text-[#F5F5F5]">
+                {OWNER_ADMIN_EMAIL}
+              </span>
+              ) or register your UID in Firestore{' '}
+              <span className="font-mono">/admins/&#123;uid&#125;</span>:
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2">
-              <span className="font-mono text-[11px] text-slate-700 dark:text-slate-200 truncate">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] px-3 py-2">
+              <span className="font-mono text-[11px] text-[#1C2733] dark:text-[#F5F5F5] truncate">
                 UID: {firebaseUser.uid}
               </span>
               <button
@@ -352,7 +357,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   setUidCopied(true);
                   setTimeout(() => setUidCopied(false), 2000);
                 }}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6001D2] dark:text-purple-300 shrink-0"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3390EC] dark:text-[#6AB2F2] shrink-0"
               >
                 <ClipboardCopy className="h-3 w-3" />
                 {uidCopied ? 'Copied' : 'Copy UID'}
@@ -364,7 +369,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <button
               type="button"
               onClick={onSwitchAccount}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold"
             >
               <LogOut className="h-3.5 w-3.5" />
               Switch Google Account
@@ -372,7 +377,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <button
               type="button"
               onClick={onExitAdmin}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to Website
@@ -468,26 +473,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
-      <div className="mx-auto max-w-[1320px] space-y-6">
+    <div className="min-h-[calc(100vh-64px)] bg-[#F1F4F7] dark:bg-[#0E1621] py-6 px-4 sm:px-6">
+      <div className="mx-auto max-w-[1320px] space-y-5">
         {/* Admin Header */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="h-11 w-11 rounded-xl bg-[#6001D2]/10 dark:bg-purple-950/60 text-[#6001D2] dark:text-purple-300 flex items-center justify-center shrink-0">
+        <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="h-12 w-12 rounded-full bg-gradient-to-br from-[#2AABEE] to-[#229ED9] text-white flex items-center justify-center shrink-0">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                <h1 className="text-lg font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   Admin Control Panel
                 </h1>
-                <span className="px-2 py-0.5 rounded bg-[#6001D2]/10 text-[#6001D2] dark:bg-purple-950/60 dark:text-purple-300 text-[11px] font-mono font-semibold">
+                <span className="text-[11px] font-mono font-semibold text-[#3390EC] dark:text-[#6AB2F2]">
                   ?admin
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Manage withdrawal requests, publish &amp; edit website tasks, approve user proofs,
-                and monitor all user wallets &amp; sign-ins from one place.
+              <p className="mt-0.5 text-xs text-[#707579] dark:text-[#7F91A4]">
+                Manage USDT withdrawal requests, add tasks via Code Editor or form, verify proofs,
+                and inspect all user wallets &amp; sign-ins.
               </p>
             </div>
           </div>
@@ -496,7 +501,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <button
               type="button"
               onClick={onExitAdmin}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#E7EBF0] dark:hover:bg-[#2B3948] whitespace-nowrap"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               User View
@@ -505,7 +510,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               type="button"
               onClick={onRefreshAll}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh All
@@ -518,18 +523,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('withdrawals')}
-            className="text-left rounded-xl border border-amber-200 dark:border-amber-900/70 bg-white dark:bg-slate-900 p-4 hover:border-amber-400 transition-colors"
+            className="text-left rounded-2xl border border-amber-200 dark:border-amber-900/70 bg-white dark:bg-[#17212B] p-4 hover:border-amber-400 transition-colors"
           >
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs text-[#707579] dark:text-[#7F91A4]">
               <span>Withdrawal Requests</span>
               <Wallet className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             </div>
             <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
               {pendingWithdrawals.length} Pending
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-1 text-[11px] text-[#707579] dark:text-[#7F91A4]">
               {uniqueWithdrawUsersCount} users · {adminWithdrawals.length} total ({paidWithdrawals.length} paid) ·{' '}
-              <span className="font-mono font-semibold">
+              <span className="font-mono font-semibold text-[#1C2733] dark:text-[#F5F5F5]">
                 {formatCurrency(pendingWithdrawAmount, currency)}
               </span>{' '}
               due
@@ -539,16 +544,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('submissions')}
-            className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-[#6001D2] transition-colors"
+            className="text-left rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-4 hover:border-[#3390EC] transition-colors"
           >
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs text-[#707579] dark:text-[#7F91A4]">
               <span>Task Proof Reviews</span>
               <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-[#1C2733] dark:text-[#F5F5F5]">
               {pendingSubmissions.length} Pending
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-1 text-[11px] text-[#707579] dark:text-[#7F91A4]">
               {adminSubmissions.length} total submissions
             </div>
           </button>
@@ -556,16 +561,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('tasks')}
-            className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-[#6001D2] transition-colors"
+            className="text-left rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-4 hover:border-[#3390EC] transition-colors"
           >
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs text-[#707579] dark:text-[#7F91A4]">
               <span>Website Tasks</span>
-              <Globe className="h-4 w-4 text-[#6001D2] dark:text-purple-300" />
+              <Globe className="h-4 w-4 text-[#3390EC] dark:text-[#6AB2F2]" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-[#1C2733] dark:text-[#F5F5F5]">
               {activeTasksCount} Active
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-1 text-[11px] text-[#707579] dark:text-[#7F91A4]">
               {tasks.length} total published tasks
             </div>
           </button>
@@ -573,18 +578,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('users')}
-            className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-[#6001D2] transition-colors"
+            className="text-left rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-4 hover:border-[#3390EC] transition-colors"
           >
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs text-[#707579] dark:text-[#7F91A4]">
               <span>Users &amp; Wallets</span>
-              <Users className="h-4 w-4 text-[#6001D2] dark:text-purple-300" />
+              <Users className="h-4 w-4 text-[#3390EC] dark:text-[#6AB2F2]" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-[#1C2733] dark:text-[#F5F5F5]">
               {signInSummary?.totalUsers ?? allWallets.length} Users
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-1 text-[11px] text-[#707579] dark:text-[#7F91A4]">
               Total balances:{' '}
-              <span className="font-mono font-semibold">
+              <span className="font-mono font-semibold text-[#1C2733] dark:text-[#F5F5F5]">
                 {formatCurrency(totalAvailableWalletLiability, currency)}
               </span>
             </div>
@@ -592,14 +597,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         </div>
 
         {/* Admin Section Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#E4E9F0] dark:bg-[#17212B] border border-transparent dark:border-[#232E3C] rounded-2xl overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('withdrawals')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'withdrawals'
-                ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#242F3D] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                : 'text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
             }`}
           >
             Withdrawals ({pendingWithdrawals.length} pending / {adminWithdrawals.length})
@@ -607,10 +612,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('tasks')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'tasks'
-                ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#242F3D] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                : 'text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
             }`}
           >
             Tasks &amp; Add Task ({tasks.length})
@@ -618,10 +623,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('submissions')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'submissions'
-                ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#242F3D] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                : 'text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
             }`}
           >
             Task Reviews ({pendingSubmissions.length} pending)
@@ -629,10 +634,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('users')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'users'
-                ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#242F3D] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                : 'text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
             }`}
           >
             Users &amp; Wallets ({signInSummary?.totalUsers ?? allWallets.length})
@@ -641,14 +646,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         {/* TAB 1: WITHDRAWAL REQUESTS */}
         {activeTab === 'withdrawals' && (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#DFE5EC] dark:border-[#232E3C] flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   All User Withdrawal Requests ({filteredWithdrawals.length})
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {uniqueWithdrawUsersCount} unique users have submitted {adminWithdrawals.length}{' '}
+                <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
+                  {uniqueWithdrawUsersCount} unique users submitted {adminWithdrawals.length}{' '}
                   withdrawal requests ({pendingWithdrawals.length} awaiting payout).
                 </p>
               </div>
@@ -659,68 +664,63 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     key={status}
                     type="button"
                     onClick={() => setWithdrawFilter(status)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors ${
                       withdrawFilter === status
-                        ? 'bg-[#6001D2] text-white'
-                        : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'bg-[#3390EC] text-white'
+                        : 'border border-[#DFE5EC] dark:border-[#2B3948] text-[#707579] dark:text-[#AAB8C5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]'
                     }`}
                   >
                     {status}
                   </button>
                 ))}
                 <div className="relative w-full sm:w-56">
-                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="h-3.5 w-3.5 text-[#707579] dark:text-[#7F91A4] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={withdrawSearch}
                     onChange={(e) => setWithdrawSearch(e.target.value)}
                     placeholder="Search user, number, method..."
-                    className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    className="w-full h-9 pl-8 pr-3 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                   />
                 </div>
               </div>
             </div>
 
             {filteredWithdrawals.length === 0 ? (
-              <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="p-10 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
                 No withdrawal requests match the current filter.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                 {filteredWithdrawals.map((req) => (
                   <div
                     key={req.id}
-                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
+                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#F8FAFC] dark:hover:bg-[#202B36]"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                        <span className="text-xs font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                           {req.userName} ({req.userEmail})
                         </span>
-                        <span className="text-xs font-mono tabular-nums font-bold text-[#6001D2] dark:text-purple-300">
+                        <span className="text-xs font-mono tabular-nums font-bold text-[#3390EC] dark:text-[#6AB2F2]">
                           {formatCurrency(req.amount, currency)}
                         </span>
-                        {currency === 'BDT' && (
-                          <span className="text-[11px] font-mono text-slate-400">
-                            ({req.amount.toFixed(2)} USDT)
-                          </span>
-                        )}
                         <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold capitalize ${
+                          className={`text-[11px] font-semibold capitalize ${
                             req.status === 'paid'
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : req.status === 'rejected'
-                              ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300'
-                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-amber-600 dark:text-amber-400'
                           }`}
                         >
                           {req.status}
                         </span>
                       </div>
-                      <div className="text-xs font-mono text-slate-700 dark:text-slate-200">
+                      <div className="text-xs font-mono text-[#35404D] dark:text-[#C8D4E0]">
                         <span className="font-semibold">{req.method}:</span> {req.accountDetails}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[#707579] dark:text-[#7F91A4]">
                         Requested {formatDateTime(req.requestedAt)}
                         {req.processedAt ? ` · Processed ${formatDateTime(req.processedAt)}` : ''}
                       </div>
@@ -739,7 +739,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           }
                           placeholder="TrxID / payment note"
                           maxLength={300}
-                          className="h-9 w-48 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                          className="h-9 w-48 px-3 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                         />
                         <button
                           type="button"
@@ -750,7 +750,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               adminNoteByReq[req.id] || 'Paid'
                             )
                           }
-                          className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap"
+                          className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap"
                         >
                           Mark Paid
                         </button>
@@ -763,13 +763,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               adminNoteByReq[req.id] || 'Rejected & refunded'
                             )
                           }
-                          className="h-9 px-3.5 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold whitespace-nowrap"
+                          className="h-9 px-3.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold whitespace-nowrap"
                         >
                           Reject &amp; Refund
                         </button>
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-500 dark:text-slate-400 shrink-0 font-mono">
+                      <div className="text-xs text-[#707579] dark:text-[#7F91A4] shrink-0 font-mono">
                         {req.adminNote || 'Processed'}
                       </div>
                     )}
@@ -784,27 +784,27 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         {activeTab === 'tasks' && (
           <div className="space-y-6">
             {/* Add New Website Task (Code Editor or Visual Form) */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-5 space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Add New Website Task
+                  <h2 className="text-sm font-bold text-[#1C2733] dark:text-[#F5F5F5]">
+                    Add New Website Task (USDT)
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
                     Write/paste task code (JSON or pipe lines) to add one or multiple tasks at
                     once, or switch to the visual form.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F1F4F7] dark:bg-[#242F3D] border border-[#DFE5EC] dark:border-[#2B3948]">
                     <button
                       type="button"
                       onClick={() => setTaskCreateMode('code')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                         taskCreateMode === 'code'
-                          ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-white dark:bg-[#17212B] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                          : 'text-[#707579] dark:text-[#7F91A4]'
                       }`}
                     >
                       <Code2 className="h-3.5 w-3.5" />
@@ -813,10 +813,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setTaskCreateMode('form')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                         taskCreateMode === 'form'
-                          ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-white dark:bg-[#17212B] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                          : 'text-[#707579] dark:text-[#7F91A4]'
                       }`}
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -827,9 +827,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={onRequestSeedTasks}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#6001D2]" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#3390EC]" />
                     Load Starter Tasks
                   </button>
                 </div>
@@ -843,14 +843,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setTaskCodeText(SINGLE_TASK_CODE_TEMPLATE)}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#6001D2]"
+                        className="px-3 py-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-[11px] font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:border-[#3390EC]"
                       >
                         Single Template
                       </button>
                       <button
                         type="button"
                         onClick={() => setTaskCodeText(BULK_TASKS_CODE_TEMPLATE)}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#6001D2]"
+                        className="px-3 py-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-[11px] font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:border-[#3390EC]"
                       >
                         Bulk Template (3 Tasks)
                       </button>
@@ -869,7 +869,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           setTaskCodeText(JSON.stringify(exported, null, 2));
                         }}
                         disabled={tasks.length === 0}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#6001D2] disabled:opacity-40"
+                        className="px-3 py-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-[11px] font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:border-[#3390EC] disabled:opacity-40"
                       >
                         Load Existing Tasks as Code
                       </button>
@@ -889,20 +889,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           }
                         }}
                         disabled={parsedTaskCode.tasks.length === 0}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-[#6001D2] disabled:opacity-40"
+                        className="px-3 py-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-[11px] font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:border-[#3390EC] disabled:opacity-40"
                       >
                         Format Code
                       </button>
                     </div>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <span className="text-[11px] font-mono text-[#707579] dark:text-[#7F91A4]">
                       JSON / JS Object / Pipe Lines (Title | URL | Fee | Category | Note)
                     </span>
                   </div>
 
                   {/* Monospace Code Editor */}
-                  <div className="rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-950">
-                    <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                      <span className="inline-flex items-center gap-1.5 text-purple-300 font-semibold">
+                  <div className="rounded-2xl overflow-hidden border border-[#2B3948] bg-[#0E1621]">
+                    <div className="px-3.5 py-2 bg-[#17212B] border-b border-[#232E3C] flex items-center justify-between text-[11px] font-mono text-[#7F91A4]">
+                      <span className="inline-flex items-center gap-1.5 text-[#6AB2F2] font-semibold">
                         <Terminal className="h-3.5 w-3.5" />
                         tasks-config.json
                       </span>
@@ -917,18 +917,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       spellCheck={false}
                       rows={11}
                       placeholder={SINGLE_TASK_CODE_TEMPLATE}
-                      className="w-full p-4 bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none resize-y"
+                      className="w-full p-4 bg-[#0E1621] text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none resize-y"
                     />
                   </div>
 
                   {/* Validation / Live Preview */}
                   {parsedTaskCode.error ? (
-                    <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+                    <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
                       <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>{parsedTaskCode.error}</span>
                     </div>
                   ) : parsedTaskCode.tasks.length > 0 ? (
-                    <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 space-y-2">
+                    <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 space-y-2">
                       <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                         Preview — {parsedTaskCode.tasks.length} Task(s) Ready to Publish:
                       </div>
@@ -936,23 +936,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         {parsedTaskCode.tasks.map((item, idx) => (
                           <div
                             key={`${item.title}-${idx}`}
-                            className="rounded-lg border border-emerald-200/80 dark:border-emerald-900/60 bg-white dark:bg-slate-900 px-3 py-2 text-xs flex items-center justify-between gap-3"
+                            className="rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-white dark:bg-[#17212B] px-3 py-2 text-xs flex items-center justify-between gap-3"
                           >
                             <div className="min-w-0">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              <div className="font-semibold text-[#1C2733] dark:text-[#F5F5F5] truncate">
                                 {idx + 1}. {item.title}
                               </div>
-                              <div className="text-[11px] font-mono text-slate-500 truncate">
+                              <div className="text-[11px] font-mono text-[#707579] dark:text-[#7F91A4] truncate">
                                 {item.category} · {item.websiteUrl}
                               </div>
                             </div>
-                            <div className="text-right shrink-0 font-mono">
-                              <div className="font-bold text-emerald-600 dark:text-emerald-400">
-                                {formatCurrency(item.fee, currency)}
-                              </div>
-                              <div className="text-[10px] text-slate-400">
-                                {item.fee.toFixed(2)} USDT
-                              </div>
+                            <div className="text-right shrink-0 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                              {formatCurrency(item.fee, currency)}
                             </div>
                           </div>
                         ))}
@@ -965,7 +960,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       type="button"
                       onClick={() => setTaskCodeText('')}
                       disabled={!taskCodeText}
-                      className="h-10 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                      className="h-10 px-4 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-semibold text-[#707579] dark:text-[#AAB8C5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D] disabled:opacity-40"
                     >
                       Clear Code
                     </button>
@@ -976,7 +971,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         if (parsedTaskCode.tasks.length === 0 || parsedTaskCode.error) return;
                         onRequestCreateTasksBulk(parsedTaskCode.tasks);
                       }}
-                      className="h-10 px-5 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
+                      className="h-10 px-5 rounded-full bg-[#3390EC] hover:bg-[#277ED6] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap"
                     >
                       <Code2 className="h-4 w-4" />
                       Run Code &amp; Add {parsedTaskCode.tasks.length || ''} Task
@@ -997,7 +992,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     minLength={2}
                     maxLength={160}
                     required
-                    className="md:col-span-4 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    className="md:col-span-4 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                   />
                   <input
                     type="url"
@@ -1005,7 +1000,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     onChange={(e) => setWebsiteUrl(e.target.value)}
                     placeholder="https://example.com *"
                     required
-                    className="md:col-span-4 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    className="md:col-span-4 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                   />
                   <input
                     type="text"
@@ -1014,35 +1009,30 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     placeholder="Category"
                     maxLength={60}
                     required
-                    className="md:col-span-2 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    className="md:col-span-2 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                   />
-                  <div className="md:col-span-2 space-y-1">
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      max="10000"
-                      value={feeInput}
-                      onChange={(e) => setFeeInput(e.target.value)}
-                      placeholder="Fee (USDT)"
-                      required
-                      className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
-                    />
-                    <div className="text-[10px] font-mono text-slate-400 px-1">
-                      ≈ ৳{usdtToBdt(Number(feeInput) || 0).toLocaleString('en-US')} BDT
-                    </div>
-                  </div>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    max="10000"
+                    value={feeInput}
+                    onChange={(e) => setFeeInput(e.target.value)}
+                    placeholder="Reward (USDT)"
+                    required
+                    className="md:col-span-2 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs font-mono text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
+                  />
                   <input
                     type="text"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Instructions for users (what to review or verify on the website)"
                     maxLength={1000}
-                    className="md:col-span-10 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    className="md:col-span-10 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                   />
                   <button
                     type="submit"
-                    className="md:col-span-2 h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    className="md:col-span-2 h-10 px-4 rounded-xl bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Task
@@ -1052,44 +1042,44 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </div>
 
             {/* All Published Website Tasks */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-[#DFE5EC] dark:border-[#232E3C]">
+                <h3 className="text-sm font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   All Website Tasks ({tasks.length})
                 </h3>
               </div>
               {tasks.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
-                  No tasks published yet. Use the form above to add your first task.
+                <div className="p-8 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
+                  No tasks published yet. Use the Code Editor or form above to add your first task.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                   {tasks.map((t) => {
                     const isEditing = editingTaskId === t.id;
                     return (
                       <div key={t.id} className="p-4 space-y-3">
                         {isEditing ? (
-                          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-[#F4F4F5] dark:bg-[#242F3D] p-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948]">
                             <input
                               type="text"
                               value={editTitle}
                               onChange={(e) => setEditTitle(e.target.value)}
                               placeholder="Title"
-                              className="md:col-span-4 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                              className="md:col-span-4 h-9 px-3 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                             />
                             <input
                               type="url"
                               value={editUrl}
                               onChange={(e) => setEditUrl(e.target.value)}
                               placeholder="Website URL"
-                              className="md:col-span-4 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                              className="md:col-span-4 h-9 px-3 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                             />
                             <input
                               type="text"
                               value={editCategory}
                               onChange={(e) => setEditCategory(e.target.value)}
                               placeholder="Category"
-                              className="md:col-span-2 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                              className="md:col-span-2 h-9 px-3 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                             />
                             <input
                               type="number"
@@ -1098,22 +1088,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               max="10000"
                               value={editFee}
                               onChange={(e) => setEditFee(e.target.value)}
-                              placeholder="Fee USDT"
-                              className="md:col-span-2 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
+                              placeholder="Reward USDT"
+                              className="md:col-span-2 h-9 px-3 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] text-xs font-mono text-[#1C2733] dark:text-[#F5F5F5]"
                             />
                             <input
                               type="text"
                               value={editDescription}
                               onChange={(e) => setEditDescription(e.target.value)}
                               placeholder="Description"
-                              className="md:col-span-8 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                              className="md:col-span-8 h-9 px-3 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                             />
                             <select
                               value={editStatus}
                               onChange={(e) =>
                                 setEditStatus(e.target.value as 'active' | 'paused')
                               }
-                              className="md:col-span-2 h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                              className="md:col-span-2 h-9 px-2.5 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] bg-white dark:bg-[#17212B] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                             >
                               <option value="active">Active</option>
                               <option value="paused">Paused</option>
@@ -1122,14 +1112,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleSaveTaskEdit(t)}
-                                className="flex-1 h-9 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold"
+                                className="flex-1 h-9 rounded-lg bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold"
                               >
                                 Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingTaskId(null)}
-                                className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                className="h-9 px-2.5 rounded-lg border border-[#DFE5EC] dark:border-[#2B3948] text-[#707579] dark:text-[#AAB8C5]"
                                 aria-label="Cancel edit"
                               >
                                 <X className="h-3.5 w-3.5" />
@@ -1140,31 +1130,31 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="min-w-0 space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                                <span className="text-xs font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                                   {t.title}
                                 </span>
-                                <span className="text-[11px] font-medium text-[#6001D2] dark:text-purple-300">
+                                <span className="text-[11px] font-medium text-[#3390EC] dark:text-[#6AB2F2]">
                                   {t.category}
                                 </span>
                                 <span className="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
-                                  {formatCurrency(t.fee, currency)} ({t.fee.toFixed(2)} USDT)
+                                  {formatCurrency(t.fee, currency)}
                                 </span>
                                 <span
-                                  className={`px-2 py-0.5 rounded text-[11px] font-semibold capitalize ${
+                                  className={`text-[11px] font-semibold capitalize ${
                                     t.status === 'active'
-                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                      : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                      : 'text-amber-600 dark:text-amber-400'
                                   }`}
                                 >
                                   {t.status}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 truncate">
+                              <div className="flex items-center gap-2 text-[11px] font-mono text-[#707579] dark:text-[#7F91A4] truncate">
                                 <a
                                   href={t.websiteUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 hover:text-[#6001D2]"
+                                  className="inline-flex items-center gap-1 hover:text-[#3390EC] dark:hover:text-[#6AB2F2]"
                                 >
                                   <ExternalLink className="h-3 w-3 shrink-0" />
                                   {t.websiteUrl}
@@ -1175,14 +1165,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => startEditingTask(t)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]"
                               >
                                 <Edit3 className="h-3.5 w-3.5" /> Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onRequestToggleTaskStatus(t)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]"
                               >
                                 {t.status === 'active' ? (
                                   <>
@@ -1197,7 +1187,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onRequestDeleteTask(t)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                               >
                                 <Trash2 className="h-3.5 w-3.5" /> Delete
                               </button>
@@ -1215,14 +1205,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         {/* TAB 3: TASK SUBMISSIONS */}
         {activeTab === 'submissions' && (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#DFE5EC] dark:border-[#232E3C] flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   Task Proof Submissions ({filteredSubmissions.length})
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Approve verified submissions to credit reward directly into the user&apos;s wallet.
+                <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
+                  Approve verified submissions to credit USDT directly into the user&apos;s wallet.
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -1231,66 +1221,66 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     key={status}
                     type="button"
                     onClick={() => setSubFilter(status)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors ${
                       subFilter === status
-                        ? 'bg-[#6001D2] text-white'
-                        : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'bg-[#3390EC] text-white'
+                        : 'border border-[#DFE5EC] dark:border-[#2B3948] text-[#707579] dark:text-[#AAB8C5] hover:bg-[#F4F4F5] dark:hover:bg-[#242F3D]'
                     }`}
                   >
                     {status}
                   </button>
                 ))}
                 <div className="relative w-full sm:w-56">
-                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="h-3.5 w-3.5 text-[#707579] dark:text-[#7F91A4] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={subSearch}
                     onChange={(e) => setSubSearch(e.target.value)}
                     placeholder="Search task, user, proof..."
-                    className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                    className="w-full h-9 pl-8 pr-3 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                   />
                 </div>
               </div>
             </div>
 
             {filteredSubmissions.length === 0 ? (
-              <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="p-10 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
                 No task submissions match this filter.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                 {filteredSubmissions.map((sub) => (
                   <div
                     key={sub.id}
-                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#F8FAFC] dark:hover:bg-[#202B36]"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                        <span className="text-xs font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                           {sub.taskTitle}
                         </span>
                         <span className="text-xs font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                           {formatCurrency(sub.fee, currency)}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold capitalize ${
+                          className={`text-[11px] font-semibold capitalize ${
                             sub.status === 'approved'
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : sub.status === 'rejected'
-                              ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300'
-                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-amber-600 dark:text-amber-400'
                           }`}
                         >
                           {sub.status}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-300">
+                      <div className="text-xs text-[#35404D] dark:text-[#C8D4E0]">
                         User: <span className="font-semibold">{sub.userName}</span> ({sub.userEmail})
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 break-words">
+                      <div className="text-xs text-[#707579] dark:text-[#7F91A4] break-words">
                         Proof: {sub.proofText}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[#707579] dark:text-[#7F91A4]">
                         Submitted {formatDateTime(sub.submittedAt)}
                       </div>
                     </div>
@@ -1308,7 +1298,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           }
                           placeholder="Review note (optional)"
                           maxLength={300}
-                          className="h-9 w-48 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                          className="h-9 w-48 px-3 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                         />
                         <button
                           type="button"
@@ -1319,7 +1309,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               reviewNoteBySub[sub.id] || 'Verified'
                             )
                           }
-                          className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap"
+                          className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap"
                         >
                           Approve &amp; Pay {formatCurrency(sub.fee, currency)}
                         </button>
@@ -1332,13 +1322,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               reviewNoteBySub[sub.id] || 'Incomplete proof'
                             )
                           }
-                          className="h-9 px-3.5 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold whitespace-nowrap"
+                          className="h-9 px-3.5 rounded-xl border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold whitespace-nowrap"
                         >
                           Reject
                         </button>
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-400 shrink-0">
+                      <div className="text-xs text-[#707579] dark:text-[#7F91A4] shrink-0">
                         {sub.reviewNote || 'Processed'}
                       </div>
                     )}
@@ -1352,33 +1342,33 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         {/* TAB 4: USERS & WALLETS */}
         {activeTab === 'users' && (
           <div className="space-y-6">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden">
+              <div className="px-5 py-4 border-b border-[#DFE5EC] dark:border-[#232E3C] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <h2 className="text-sm font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                     Registered Users &amp; Wallet Balances ({filteredUsers.length})
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
                     Total sessions: {signInSummary?.totalSessions ?? 0} · Active today:{' '}
                     {signInSummary?.signedInToday ?? 0}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="relative w-full sm:w-60">
-                    <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="h-3.5 w-3.5 text-[#707579] dark:text-[#7F91A4] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Filter by name, email, UID..."
-                      className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                      className="w-full h-9 pl-8 pr-3 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleExportUsersCsv}
                     disabled={filteredUsers.length === 0}
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] hover:bg-[#E7EBF0] dark:hover:bg-[#2B3948] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] disabled:opacity-50"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Export CSV
@@ -1387,13 +1377,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               {filteredUsers.length === 0 ? (
-                <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                <div className="p-10 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
                   No signed-in user records found.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-[#F8FAFC] dark:bg-[#1E2A38] text-[#707579] dark:text-[#7F91A4] border-b border-[#DFE5EC] dark:border-[#232E3C]">
                       <tr>
                         <th className="px-4 py-3 font-semibold">User</th>
                         <th className="px-4 py-3 font-semibold">Email</th>
@@ -1405,11 +1395,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <th className="px-4 py-3 font-semibold">Latest Sign-In</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                       {filteredUsers.map((p) => {
                         const w = walletByUid.get(p.uid);
                         return (
-                          <tr key={p.uid} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                          <tr key={p.uid} className="hover:bg-[#F8FAFC] dark:hover:bg-[#202B36]">
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2.5">
                                 {p.photoUrl ? (
@@ -1420,16 +1410,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                     className="h-7 w-7 rounded-full object-cover shrink-0"
                                   />
                                 ) : (
-                                  <div className="h-7 w-7 rounded-full bg-[#6001D2] text-white flex items-center justify-center text-[11px] font-bold shrink-0">
+                                  <div className="h-7 w-7 rounded-full bg-gradient-to-br from-[#2AABEE] to-[#229ED9] text-white flex items-center justify-center text-[11px] font-bold shrink-0">
                                     {(p.displayName || 'U')[0].toUpperCase()}
                                   </div>
                                 )}
-                                <span className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[150px]">
+                                <span className="font-semibold text-[#1C2733] dark:text-[#F5F5F5] truncate max-w-[150px]">
                                   {p.displayName}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300 truncate max-w-[190px]">
+                            <td className="px-4 py-3 font-mono text-[#707579] dark:text-[#AAB8C5] truncate max-w-[190px]">
                               {p.email}
                             </td>
                             <td className="px-4 py-3 text-right font-mono tabular-nums font-semibold">
@@ -1438,16 +1428,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             <td className="px-4 py-3 text-right font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                               {formatCurrency(w?.balance ?? 0, currency)}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                            <td className="px-4 py-3 text-right font-mono tabular-nums text-[#1C2733] dark:text-[#F5F5F5] whitespace-nowrap">
                               {formatCurrency(w?.totalEarned ?? 0, currency)}
                             </td>
                             <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-600 dark:text-amber-400 whitespace-nowrap">
                               {formatCurrency(w?.pendingWithdraw ?? 0, currency)}
                             </td>
-                            <td className="px-4 py-3 text-right font-mono tabular-nums text-[#6001D2] dark:text-purple-300 whitespace-nowrap">
+                            <td className="px-4 py-3 text-right font-mono tabular-nums text-[#3390EC] dark:text-[#6AB2F2] whitespace-nowrap">
                               {formatCurrency(w?.totalWithdrawn ?? 0, currency)}
                             </td>
-                            <td className="px-4 py-3 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            <td className="px-4 py-3 font-mono tabular-nums text-[#707579] dark:text-[#7F91A4] whitespace-nowrap">
                               {formatDateTime(p.lastSignInAt)}
                             </td>
                           </tr>

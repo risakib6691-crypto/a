@@ -33,7 +33,7 @@ interface WorkspaceDbViewProps {
   onRequestSavePrefs: (prefs: UserPreferences) => void;
 }
 
-const FOLDER_COLORS = ['#6001D2', '#0F766E', '#B45309', '#1D4ED8', '#BE123C'];
+const FOLDER_COLORS = ['#3390EC', '#0F766E', '#B45309', '#2563EB', '#BE123C'];
 
 export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
   workspaceDb,
@@ -87,12 +87,12 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
 
   if (!workspaceDb) {
     return (
-      <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-8 bg-[#F6F8FA] dark:bg-slate-950">
-        <RefreshCw className="h-8 w-8 text-[#6001D2] animate-spin mb-3" />
-        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          Loading your Box Review workspace database...
+      <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-8 bg-[#F1F4F7] dark:bg-[#0E1621]">
+        <RefreshCw className="h-8 w-8 text-[#3390EC] animate-spin mb-3" />
+        <div className="text-sm font-semibold text-[#1C2733] dark:text-[#F5F5F5]">
+          Loading your Saved Messages &amp; Cloud Workspace...
         </div>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[#707579] dark:text-[#7F91A4]">
           Syncing your notes, contacts, custom folders, and preferences.
         </p>
       </div>
@@ -138,7 +138,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
   const tabs = [
     {
       id: 'notes' as const,
-      label: `Notes & Tasks (${workspaceDb.notes.length})`,
+      label: `Saved Notes (${workspaceDb.notes.length})`,
       icon: <StickyNote className="h-4 w-4" />,
     },
     {
@@ -148,7 +148,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
     },
     {
       id: 'folders' as const,
-      label: `Folders (${workspaceDb.customFolders.length})`,
+      label: `Chat Folders (${workspaceDb.customFolders.length})`,
       icon: <Folder className="h-4 w-4" />,
     },
     ...(workspaceDb.mailLogs.length > 0
@@ -162,33 +162,33 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
       : []),
     {
       id: 'preferences' as const,
-      label: 'Preferences',
+      label: 'Settings',
       icon: <Settings className="h-4 w-4" />,
     },
   ];
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
-      <div className="mx-auto max-w-[1320px] space-y-6">
-        {/* Connected Database Header */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+    <div className="min-h-[calc(100vh-64px)] bg-[#F1F4F7] dark:bg-[#0E1621] py-6 px-4 sm:px-6">
+      <div className="mx-auto max-w-[1320px] space-y-5">
+        {/* Saved Messages / Cloud Header */}
+        <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="h-12 w-12 rounded-full bg-gradient-to-br from-[#2AABEE] to-[#229ED9] text-white flex items-center justify-center shrink-0">
               <Database className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
-                  Box Review Workspace Database
+                <h1 className="text-lg font-bold text-[#1C2733] dark:text-[#F5F5F5] truncate">
+                  Saved Cloud Workspace
                 </h1>
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
                   Cloud Synced
                 </span>
               </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
+              <div className="mt-0.5 text-xs text-[#707579] dark:text-[#7F91A4] flex items-center gap-2 flex-wrap">
                 <span>Private Firebase Cloud Storage</span>
                 <span aria-hidden="true">·</span>
-                <span>
+                <span className="font-mono tabular-nums">
                   Last synced: {new Date(workspaceDb.lastSyncedAt).toLocaleTimeString()}
                 </span>
               </div>
@@ -200,7 +200,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#E7EBF0] dark:hover:bg-[#2B3948] whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Reload Database
@@ -208,17 +208,17 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
           </div>
         </div>
 
-        {/* Database Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl overflow-x-auto">
+        {/* Telegram Folder Tabs */}
+        <div className="flex items-center gap-1 p-1 bg-[#E4E9F0] dark:bg-[#17212B] border border-transparent dark:border-[#232E3C] rounded-2xl overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === tab.id
-                  ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#242F3D] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                  : 'text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
               }`}
             >
               {tab.icon}
@@ -228,38 +228,38 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
         </div>
 
         {/* Tab Content */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden">
           {activeTab === 'notes' && (
             <div className="p-5 space-y-5">
               <form
                 onSubmit={handleAddNote}
-                className="flex flex-col sm:flex-row gap-3 pb-5 border-b border-slate-200 dark:border-slate-800"
+                className="flex flex-col sm:flex-row gap-3 pb-5 border-b border-[#DFE5EC] dark:border-[#232E3C]"
               >
                 <input
                   type="text"
                   value={noteTitle}
                   onChange={(e) => setNoteTitle(e.target.value)}
-                  placeholder="Note or task title *"
+                  placeholder="Saved note title *"
                   required
-                  className="sm:w-64 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="sm:w-64 h-10 px-4 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <input
                   type="text"
                   value={noteContent}
                   onChange={(e) => setNoteContent(e.target.value)}
-                  placeholder="Details..."
-                  className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  placeholder="Write a note message..."
+                  className="flex-1 h-10 px-4 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <button
                   type="submit"
-                  className="h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold whitespace-nowrap"
+                  className="h-10 px-5 rounded-full bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold whitespace-nowrap"
                 >
                   Save Note
                 </button>
               </form>
 
               {workspaceDb.notes.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
+                <div className="py-8 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
                   No notes saved yet. Add your first note above.
                 </div>
               ) : (
@@ -267,22 +267,22 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                   {workspaceDb.notes.map((n) => (
                     <div
                       key={n.id}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3"
+                      className="p-4 rounded-2xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F8FAFC] dark:bg-[#202B36] flex items-start justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div
                           className={`text-sm font-semibold ${
                             n.status === 'Done'
-                              ? 'line-through text-slate-400'
-                              : 'text-slate-900 dark:text-slate-100'
+                              ? 'line-through text-[#707579] dark:text-[#7F91A4]'
+                              : 'text-[#1C2733] dark:text-[#F5F5F5]'
                           }`}
                         >
                           {n.title}
                         </div>
-                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                        <p className="mt-1 text-xs text-[#35404D] dark:text-[#C8D4E0]">
                           {n.content}
                         </p>
-                        <div className="mt-2 text-[11px] text-slate-400">
+                        <div className="mt-2 text-[11px] font-mono tabular-nums text-[#707579] dark:text-[#7F91A4]">
                           {n.status} · Updated{' '}
                           {n.updatedAt ? new Date(n.updatedAt).toLocaleDateString() : 'recently'}
                         </div>
@@ -291,7 +291,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onRequestToggleNote(n)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          className="p-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] text-[#3390EC] dark:text-[#6AB2F2] hover:bg-white dark:hover:bg-[#242F3D]"
                           title={n.status === 'Done' ? 'Mark active' : 'Mark done'}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -299,7 +299,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onRequestDeleteNote(n)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                          className="p-1.5 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                           title="Delete note"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -316,7 +316,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
             <div className="p-5 space-y-5">
               <form
                 onSubmit={handleAddContact}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pb-5 border-b border-slate-200 dark:border-slate-800"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pb-5 border-b border-[#DFE5EC] dark:border-[#232E3C]"
               >
                 <input
                   type="text"
@@ -324,7 +324,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder="Full name *"
                   required
-                  className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <input
                   type="email"
@@ -332,38 +332,38 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                   onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="Email address *"
                   required
-                  className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <input
                   type="text"
                   value={contactCompany}
                   onChange={(e) => setContactCompany(e.target.value)}
                   placeholder="Company"
-                  className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <input
                   type="text"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
                   placeholder="Phone"
-                  className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <button
                   type="submit"
-                  className="h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold whitespace-nowrap"
+                  className="h-10 px-4 rounded-xl bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold whitespace-nowrap"
                 >
                   Add Contact
                 </button>
               </form>
 
               {workspaceDb.contacts.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
+                <div className="py-8 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
                   No contacts saved yet.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-[#F8FAFC] dark:bg-[#1E2A38] text-[#707579] dark:text-[#7F91A4] border-b border-[#DFE5EC] dark:border-[#232E3C]">
                       <tr>
                         <th className="px-4 py-3 font-semibold">Name</th>
                         <th className="px-4 py-3 font-semibold">Email</th>
@@ -372,25 +372,25 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                         <th className="px-4 py-3 font-semibold text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                       {workspaceDb.contacts.map((c) => (
-                        <tr key={c.id}>
-                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+                        <tr key={c.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#202B36]">
+                          <td className="px-4 py-3 font-semibold text-[#1C2733] dark:text-[#F5F5F5]">
                             {c.name}
                           </td>
-                          <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
+                          <td className="px-4 py-3 font-mono text-[#35404D] dark:text-[#C8D4E0]">
                             {c.email}
                           </td>
-                          <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                          <td className="px-4 py-3 text-[#707579] dark:text-[#AAB8C5]">
                             {c.company || '-'}
                           </td>
-                          <td className="px-4 py-3 font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                          <td className="px-4 py-3 font-mono tabular-nums text-[#707579] dark:text-[#AAB8C5]">
                             {c.phone || '-'}
                           </td>
                           <td className="px-4 py-3 text-right space-x-3 whitespace-nowrap">
                             <a
                               href={`mailto:${c.email}`}
-                              className="text-[#6001D2] dark:text-purple-300 font-semibold hover:underline"
+                              className="text-[#3390EC] dark:text-[#6AB2F2] font-semibold hover:underline"
                             >
                               Email
                             </a>
@@ -415,7 +415,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
             <div className="p-5 space-y-5">
               <form
                 onSubmit={handleAddFolder}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pb-5 border-b border-slate-200 dark:border-slate-800"
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pb-5 border-b border-[#DFE5EC] dark:border-[#232E3C]"
               >
                 <input
                   type="text"
@@ -423,14 +423,14 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                   onChange={(e) => setFolderName(e.target.value)}
                   placeholder="Folder name *"
                   required
-                  className="sm:w-56 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="sm:w-56 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <input
                   type="text"
                   value={folderTag}
                   onChange={(e) => setFolderTag(e.target.value)}
                   placeholder="Category tag (optional)"
-                  className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="flex-1 h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5] focus:outline-none focus:border-[#3390EC]"
                 />
                 <div className="flex items-center gap-1.5 px-1">
                   {FOLDER_COLORS.map((c) => (
@@ -440,7 +440,9 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                       onClick={() => setFolderColor(c)}
                       style={{ backgroundColor: c }}
                       className={`h-5 w-5 rounded-full ${
-                        folderColor === c ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white' : ''
+                        folderColor === c
+                          ? 'ring-2 ring-offset-2 ring-[#1C2733] dark:ring-white'
+                          : ''
                       }`}
                       aria-label={`Color ${c}`}
                     />
@@ -448,7 +450,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold whitespace-nowrap"
+                  className="h-10 px-4 rounded-xl bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold whitespace-nowrap"
                 >
                   Create Folder
                 </button>
@@ -458,15 +460,15 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                 {workspaceDb.customFolders.map((cf) => (
                   <div
                     key={cf.id}
-                    className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+                    className="p-4 rounded-2xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F8FAFC] dark:bg-[#202B36] flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Folder className="h-5 w-5 shrink-0" style={{ color: cf.color }} />
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <div className="text-sm font-semibold text-[#1C2733] dark:text-[#F5F5F5] truncate">
                           {cf.name}
                         </div>
-                        <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                        <div className="text-xs font-mono text-[#707579] dark:text-[#7F91A4] truncate">
                           Tag: {cf.query}
                         </div>
                       </div>
@@ -474,7 +476,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onRequestDeleteFolder(cf)}
-                      className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
+                      className="p-1.5 rounded-full text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
                       title="Delete folder"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -488,7 +490,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
           {activeTab === 'saved_logs' && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <thead className="bg-[#F8FAFC] dark:bg-[#1E2A38] text-[#707579] dark:text-[#7F91A4] border-b border-[#DFE5EC] dark:border-[#232E3C]">
                   <tr>
                     <th className="px-4 py-3 font-semibold">From</th>
                     <th className="px-4 py-3 font-semibold">Subject</th>
@@ -496,19 +498,19 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                     <th className="px-4 py-3 font-semibold">Saved At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                   {workspaceDb.mailLogs.map((log) => (
-                    <tr key={log.messageId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100 max-w-[200px] truncate">
+                    <tr key={log.messageId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#202B36]">
+                      <td className="px-4 py-3 font-medium text-[#1C2733] dark:text-[#F5F5F5] max-w-[200px] truncate">
                         {log.from}
                       </td>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200 max-w-[340px] truncate">
+                      <td className="px-4 py-3 text-[#35404D] dark:text-[#C8D4E0] max-w-[340px] truncate">
                         {log.subject}
                       </td>
-                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                      <td className="px-4 py-3 text-[#707579] dark:text-[#7F91A4]">
                         {log.folder}
                       </td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <td className="px-4 py-3 font-mono tabular-nums text-[#707579] dark:text-[#7F91A4] whitespace-nowrap">
                         {log.syncedAt ? new Date(log.syncedAt).toLocaleString() : '-'}
                       </td>
                     </tr>
@@ -527,7 +529,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
               className="p-6 max-w-xl space-y-4"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] mb-1.5">
                   List Density
                 </label>
                 <select
@@ -538,7 +540,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                       density: e.target.value as 'comfortable' | 'compact',
                     }))
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                 >
                   <option value="comfortable">Comfortable</option>
                   <option value="compact">Compact</option>
@@ -546,7 +548,7 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] mb-1.5">
                   Appearance Theme
                 </label>
                 <select
@@ -557,15 +559,15 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                       theme: e.target.value as 'light' | 'dark',
                     }))
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                 >
-                  <option value="light">Classic Box Review Light</option>
-                  <option value="dark">Box Review Dark Mode</option>
+                  <option value="light">Telegram Day Light</option>
+                  <option value="dark">Telegram Night Mode</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] mb-1.5">
                   Default Landing View
                 </label>
                 <select
@@ -576,32 +578,32 @@ export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
                       defaultView: e.target.value as UserPreferences['defaultView'],
                     }))
                   }
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  className="w-full h-10 px-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                 >
                   <option value="tasks">Website Tasks</option>
-                  <option value="wallet">Wallet &amp; Withdrawals</option>
-                  <option value="database">Workspace Database</option>
+                  <option value="wallet">USDT Wallet &amp; Withdrawals</option>
+                  <option value="database">Saved Cloud Workspace</option>
                   <option value="contacts">Contacts</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] mb-1.5">
                   Workspace Signature / Bio
                 </label>
                 <textarea
                   rows={3}
                   value={prefsDraft.signature}
                   onChange={(e) => setPrefsDraft((p) => ({ ...p, signature: e.target.value }))}
-                  className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  className="w-full p-3.5 rounded-xl border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs text-[#1C2733] dark:text-[#F5F5F5]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold"
+                className="px-5 py-2.5 rounded-full bg-[#3390EC] hover:bg-[#277ED6] text-white text-xs font-semibold"
               >
-                Save Preferences
+                Save Settings
               </button>
             </form>
           )}

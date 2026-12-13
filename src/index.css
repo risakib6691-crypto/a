@@ -6,6 +6,13 @@
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --tg-accent: #3390EC;
+    --tg-accent-hover: #277ED6;
+    --tg-bg-light: #F1F4F7;
+    --tg-surface-light: #FFFFFF;
+    --tg-bg-dark: #0E1621;
+    --tg-surface-dark: #17212B;
+    --tg-elevated-dark: #242F3D;
   }
 
   body {
@@ -18,6 +25,22 @@
 
   .font-mono, .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Subtle Telegram-style scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(112, 117, 121, 0.35);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(112, 117, 121, 0.55);
   }
 }
 

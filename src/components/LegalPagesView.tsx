@@ -13,26 +13,26 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   onSwitchPage,
 }) => {
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 py-10 px-4 sm:px-6">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 flex-wrap">
+    <div className="min-h-[calc(100vh-64px)] bg-[#F1F4F7] dark:bg-[#0E1621] py-8 px-4 sm:px-6">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden shadow-xs">
+        <div className="px-6 py-4 border-b border-[#DFE5EC] dark:border-[#232E3C] flex items-center justify-between gap-4 flex-wrap">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6001D2] dark:text-purple-300 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3390EC] dark:text-[#6AB2F2] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Box Review
           </button>
 
-          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F1F4F7] dark:bg-[#242F3D] text-xs font-semibold">
             <button
               type="button"
               onClick={() => onSwitchPage('privacy')}
-              className={`px-3 py-1.5 rounded-md transition-colors ${
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
                 page === 'privacy'
-                  ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-white dark:bg-[#17212B] text-[#3390EC] dark:text-[#6AB2F2] shadow-2xs'
+                  : 'text-[#707579] dark:text-[#7F91A4]'
               }`}
             >
               Privacy Policy
@@ -40,10 +40,10 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             <button
               type="button"
               onClick={() => onSwitchPage('terms')}
-              className={`px-3 py-1.5 rounded-md transition-colors ${
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
                 page === 'terms'
-                  ? 'bg-white dark:bg-slate-900 text-[#6001D2] dark:text-purple-300 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-white dark:bg-[#17212B] text-[#3390EC] dark:text-[#6AB2F2] shadow-2xs'
+                  : 'text-[#707579] dark:text-[#7F91A4]'
               }`}
             >
               Terms of Service
@@ -51,16 +51,18 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <div className="p-6 sm:p-8 space-y-6 text-sm text-[#35404D] dark:text-[#C8D4E0] leading-relaxed">
           {page === 'privacy' ? (
             <>
               <div className="flex items-center gap-3">
-                <ShieldCheck className="h-6 w-6 text-[#6001D2] dark:text-purple-300 shrink-0" />
+                <div className="h-10 w-10 rounded-full bg-[#3390EC]/12 dark:bg-[#2B5278]/60 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="h-5 w-5 text-[#3390EC] dark:text-[#6AB2F2]" />
+                </div>
                 <div>
-                  <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                  <h1 className="text-2xl font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                     Privacy Policy — Box Review
                   </h1>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
                     Effective Date: December 13, 2026 · Website: https://asmedia.cyou
                   </p>
                 </div>
@@ -75,7 +77,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </p>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   1. Google User Data We Access
                 </h2>
                 <ul className="list-disc pl-5 space-y-1.5">
@@ -89,7 +91,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   2. How Your Data Is Used &amp; Stored
                 </h2>
                 <p>
@@ -106,7 +108,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   3. Data Sharing, Third Parties &amp; AI Models
                 </h2>
                 <p>
@@ -117,7 +119,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   4. Google API Services User Data Policy
                 </h2>
                 <p>
@@ -127,7 +129,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                     href="https://developers.google.com/terms/api-services-user-data-policy"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#6001D2] dark:text-purple-300 underline"
+                    className="text-[#3390EC] dark:text-[#6AB2F2] underline"
                   >
                     Google API Services User Data Policy
                   </a>
@@ -136,7 +138,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   5. Revoking Access, Data Deletion &amp; Contact
                 </h2>
                 <p>
@@ -151,19 +153,21 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
           ) : (
             <>
               <div className="flex items-center gap-3">
-                <FileText className="h-6 w-6 text-[#6001D2] dark:text-purple-300 shrink-0" />
+                <div className="h-10 w-10 rounded-full bg-[#3390EC]/12 dark:bg-[#2B5278]/60 flex items-center justify-center shrink-0">
+                  <FileText className="h-5 w-5 text-[#3390EC] dark:text-[#6AB2F2]" />
+                </div>
                 <div>
-                  <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                  <h1 className="text-2xl font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                     Terms of Service — Box Review
                   </h1>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
                     Effective Date: December 13, 2026 · Website: https://asmedia.cyou
                   </p>
                 </div>
               </div>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   1. Acceptance of Terms
                 </h2>
                 <p>
@@ -174,7 +178,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   2. Authorized Use &amp; Account Responsibility
                 </h2>
                 <p>
@@ -186,7 +190,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   3. Service Availability
                 </h2>
                 <p>
@@ -197,7 +201,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-[#1C2733] dark:text-[#F5F5F5]">
                   4. Contact
                 </h2>
                 <p>
