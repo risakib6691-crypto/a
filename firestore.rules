@@ -26,6 +26,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isOwner(userId) {
+      return isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function hasWorkspaceParent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
     function isAdmin() {
       return isVerifiedUser() && (
         request.auth.token.email == 'sakibtc85@gmail.com' ||
@@ -69,6 +77,284 @@ service cloud.firestore {
         data.signedInAt is timestamp;
     }
 
+    function isValidWorkspaceRoot(data, userId) {
+      return data.keys().hasAll(['uid', 'initialized', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'initialized', 'updatedAt']) &&
+        data.uid is string &&
+        data.uid == request.auth.uid &&
+        data.uid == userId &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.initialized is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMailLog(data, logId) {
+      return data.keys().hasAll(['ownerUid', 'messageId', 'threadId', 'from', 'to', 'subject', 'folder', 'starred', 'snippet', 'notes', 'syncedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'messageId', 'threadId', 'from', 'to', 'subject', 'folder', 'starred', 'snippet', 'notes', 'syncedAt']) &&
+        data.ownerUid is string &&
+        data.ownerUid == request.auth.uid &&
+        data.ownerUid.size() <= 128 &&
+        data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.messageId is string &&
+        data.messageId == logId &&
+        data.messageId.size() <= 128 &&
+        data.messageId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.threadId is string &&
+        data.threadId.size() <= 128 &&
+        data.from is string &&
+        data.from.size() <= 300 &&
+        data.to is string &&
+        data.to.size() <= 500 &&
+        data.subject is string &&
+        data.subject.size() <= 500 &&
+        data.folder is string &&
+        data.folder.size() <= 80 &&
+        data.starred is string &&
+        data.starred.size() <= 8 &&
+        data.starred in ['Yes', 'No'] &&
+        data.snippet is string &&
+        data.snippet.size() <= 300 &&
+        data.notes is string &&
+        data.notes.size() <= 1000 &&
+        data.syncedAt is timestamp;
+    }
+
+    function isValidCustomFolder(data, folderId) {
+      return data.keys().hasAll(['ownerUid', 'id', 'name', 'color', 'query', 'createdAt']) &&
+        data.keys().hasOnly(['ownerUid', 'id', 'name', 'color', 'query', 'createdAt']) &&
+        data.ownerUid is string &&
+        data.ownerUid == request.auth.uid &&
+        data.ownerUid.size() <= 128 &&
+        data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.id is string &&
+        data.id == folderId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.color is string &&
+        data.color.size() <= 32 &&
+        data.query is string &&
+        data.query.size() <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidContact(data, contactId) {
+      return data.keys().hasAll(['ownerUid', 'id', 'name', 'email', 'company', 'phone', 'notes', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'id', 'name', 'email', 'company', 'phone', 'notes', 'updatedAt']) &&
+        data.ownerUid is string &&
+        data.ownerUid == request.auth.uid &&
+        data.ownerUid.size() <= 128 &&
+        data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.id is string &&
+        data.id == contactId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.email is string &&
+        data.email.size() >= 1 &&
+        data.email.size() <= 160 &&
+        data.company is string &&
+        data.company.size() <= 120 &&
+        data.phone is string &&
+        data.phone.size() <= 40 &&
+        data.notes is string &&
+        data.notes.size() <= 500 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, noteId) {
+      return data.keys().hasAll(['ownerUid', 'id', 'title', 'content', 'status', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'id', 'title', 'content', 'status', 'updatedAt']) &&
+        data.ownerUid is string &&
+        data.ownerUid == request.auth.uid &&
+        data.ownerUid.size() <= 128 &&
+        data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.id is string &&
+        data.id == noteId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.content is string &&
+        data.content.size() <= 2000 &&
+        data.status is string &&
+        data.status.size() <= 16 &&
+        data.status in ['Active', 'Done'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data) {
+      return data.keys().hasAll(['ownerUid', 'density', 'signature', 'defaultView', 'theme', 'autoSyncInbox', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'density', 'signature', 'defaultView', 'theme', 'autoSyncInbox', 'updatedAt']) &&
+        data.ownerUid is string &&
+        data.ownerUid == request.auth.uid &&
+        data.ownerUid.size() <= 128 &&
+        data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.density is string &&
+        data.density.size() <= 24 &&
+        data.density in ['comfortable', 'compact'] &&
+        data.signature is string &&
+        data.signature.size() <= 500 &&
+        data.defaultView is string &&
+        data.defaultView.size() <= 24 &&
+        data.defaultView in ['mail', 'portal', 'database', 'contacts', 'tasks', 'wallet'] &&
+        data.theme is string &&
+        data.theme.size() <= 16 &&
+        data.theme in ['light', 'dark'] &&
+        data.autoSyncInbox is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, taskId) {
+      return data.keys().hasAll(['id', 'title', 'websiteUrl', 'category', 'description', 'fee', 'status', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'title', 'websiteUrl', 'category', 'description', 'fee', 'status', 'createdBy', 'createdAt']) &&
+        data.id is string &&
+        data.id == taskId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string &&
+        data.title.size() >= 2 &&
+        data.title.size() <= 160 &&
+        data.websiteUrl is string &&
+        data.websiteUrl.size() >= 8 &&
+        data.websiteUrl.size() <= 500 &&
+        data.websiteUrl.matches('^https?://.+') &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 60 &&
+        data.description is string &&
+        data.description.size() <= 1000 &&
+        data.fee is number &&
+        data.fee > 0 &&
+        data.fee <= 10000 &&
+        data.status is string &&
+        data.status.size() <= 16 &&
+        data.status in ['active', 'paused'] &&
+        data.createdBy is string &&
+        data.createdBy.size() <= 128 &&
+        data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTaskSubmission(data, submissionId) {
+      return data.keys().hasAll(['id', 'taskId', 'taskTitle', 'websiteUrl', 'fee', 'uid', 'userEmail', 'userName', 'proofText', 'status', 'reviewNote', 'submittedAt']) &&
+        data.keys().hasOnly(['id', 'taskId', 'taskTitle', 'websiteUrl', 'fee', 'uid', 'userEmail', 'userName', 'proofText', 'status', 'reviewNote', 'submittedAt', 'reviewedAt']) &&
+        data.id is string &&
+        data.id == submissionId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.taskId is string &&
+        data.taskId.size() <= 128 &&
+        data.taskId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.taskTitle is string &&
+        data.taskTitle.size() >= 1 &&
+        data.taskTitle.size() <= 160 &&
+        data.websiteUrl is string &&
+        data.websiteUrl.size() <= 500 &&
+        data.fee is number &&
+        data.fee > 0 &&
+        data.fee <= 10000 &&
+        data.uid is string &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userEmail is string &&
+        data.userEmail.size() <= 160 &&
+        data.userName is string &&
+        data.userName.size() <= 120 &&
+        data.proofText is string &&
+        data.proofText.size() >= 3 &&
+        data.proofText.size() <= 1000 &&
+        data.status is string &&
+        data.status.size() <= 16 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.reviewNote is string &&
+        data.reviewNote.size() <= 300 &&
+        data.submittedAt is timestamp &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp);
+    }
+
+    function isValidWallet(data, userId) {
+      return data.keys().hasAll(['uid', 'balance', 'totalEarned', 'pendingWithdraw', 'totalWithdrawn', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'balance', 'totalEarned', 'pendingWithdraw', 'totalWithdrawn', 'lastWithdrawRequestId', 'updatedAt']) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.balance is number &&
+        data.balance >= 0 &&
+        data.totalEarned is number &&
+        data.totalEarned >= 0 &&
+        data.pendingWithdraw is number &&
+        data.pendingWithdraw >= 0 &&
+        data.totalWithdrawn is number &&
+        data.totalWithdrawn >= 0 &&
+        (!('lastWithdrawRequestId' in data) || (data.lastWithdrawRequestId is string && isValidId(data.lastWithdrawRequestId))) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWithdrawRequest(data, requestId) {
+      return data.keys().hasAll(['id', 'uid', 'userEmail', 'userName', 'amount', 'method', 'accountDetails', 'status', 'adminNote', 'requestedAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'userEmail', 'userName', 'amount', 'method', 'accountDetails', 'status', 'adminNote', 'requestedAt', 'processedAt']) &&
+        data.id is string &&
+        data.id == requestId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid is string &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userEmail is string &&
+        data.userEmail.size() <= 160 &&
+        data.userName is string &&
+        data.userName.size() <= 120 &&
+        data.amount is number &&
+        data.amount >= 1 &&
+        data.amount <= 100000 &&
+        data.method is string &&
+        data.method.size() <= 32 &&
+        data.method in ['bKash', 'Nagad', 'Rocket', 'PayPal', 'Bank Transfer'] &&
+        data.accountDetails is string &&
+        data.accountDetails.size() >= 3 &&
+        data.accountDetails.size() <= 200 &&
+        data.status is string &&
+        data.status.size() <= 16 &&
+        data.status in ['pending', 'paid', 'rejected'] &&
+        data.adminNote is string &&
+        data.adminNote.size() <= 300 &&
+        data.requestedAt is timestamp &&
+        (!('processedAt' in data) || data.processedAt is timestamp);
+    }
+
+    function isValidWalletTransaction(data, txId) {
+      return data.keys().hasAll(['id', 'uid', 'type', 'amount', 'description', 'referenceId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'type', 'amount', 'description', 'referenceId', 'createdAt']) &&
+        data.id is string &&
+        data.id == txId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid is string &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.type is string &&
+        data.type.size() <= 32 &&
+        data.type in ['task_reward', 'withdraw_request', 'withdraw_paid', 'withdraw_refund'] &&
+        data.amount is number &&
+        data.amount > 0 &&
+        data.amount <= 100000 &&
+        data.description is string &&
+        data.description.size() >= 1 &&
+        data.description.size() <= 240 &&
+        data.referenceId is string &&
+        data.referenceId.size() >= 1 &&
+        data.referenceId.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
     match /signInProfiles/{userId} {
       allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
       allow list: if (isVerifiedUser() && existing().uid == request.auth.uid) || isAdmin();
@@ -104,6 +390,263 @@ service cloud.firestore {
     match /admins/{adminId} {
       allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
       allow list, create, update, delete: if false;
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isVerifiedUser() && isValidId(taskId) && (existing().status == 'active' || isAdmin());
+      allow list: if isVerifiedUser() && (existing().status == 'active' || isAdmin());
+      allow create: if isAdmin() &&
+        isValidId(taskId) &&
+        isValidTask(incoming(), taskId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(taskId) &&
+        isValidTask(incoming(), taskId) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'websiteUrl', 'category', 'description', 'fee', 'status']);
+      allow delete: if isAdmin() && isValidId(taskId);
+    }
+
+    match /taskSubmissions/{submissionId} {
+      allow get: if isVerifiedUser() && isValidId(submissionId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if (isVerifiedUser() && existing().uid == request.auth.uid) || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidTaskSubmission(incoming(), submissionId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().reviewNote == '' &&
+        !('reviewedAt' in incoming()) &&
+        incoming().submittedAt == request.time &&
+        exists(/databases/$(database)/documents/tasks/$(incoming().taskId)) &&
+        get(/databases/$(database)/documents/tasks/$(incoming().taskId)).data.status == 'active' &&
+        math.abs(get(/databases/$(database)/documents/tasks/$(incoming().taskId)).data.fee - incoming().fee) < 0.001;
+      allow update: if isAdmin() &&
+        isValidId(submissionId) &&
+        isValidTaskSubmission(incoming(), submissionId) &&
+        existing().status == 'pending' &&
+        incoming().status in ['approved', 'rejected'] &&
+        incoming().id == existing().id &&
+        incoming().taskId == existing().taskId &&
+        incoming().uid == existing().uid &&
+        incoming().fee == existing().fee &&
+        incoming().submittedAt == existing().submittedAt &&
+        incoming().reviewedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'reviewedAt']);
+      allow delete: if false;
+    }
+
+    match /wallets/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isValidWallet(incoming(), userId) &&
+        incoming().pendingWithdraw == 0 &&
+        incoming().totalWithdrawn == 0 &&
+        !('lastWithdrawRequestId' in incoming()) &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            incoming().balance == 0 &&
+            incoming().totalEarned == 0
+          ) ||
+          (
+            isAdmin() &&
+            incoming().balance >= 0 &&
+            incoming().totalEarned == incoming().balance
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidWallet(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'pendingWithdraw', 'totalWithdrawn', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            'lastWithdrawRequestId' in incoming() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'pendingWithdraw', 'lastWithdrawRequestId', 'updatedAt']) &&
+            incoming().balance < existing().balance &&
+            incoming().pendingWithdraw > existing().pendingWithdraw &&
+            math.abs((existing().balance - incoming().balance) - (incoming().pendingWithdraw - existing().pendingWithdraw)) < 0.001 &&
+            existsAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().lastWithdrawRequestId)) &&
+            getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().lastWithdrawRequestId)).data.uid == request.auth.uid &&
+            math.abs(getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().lastWithdrawRequestId)).data.amount - (existing().balance - incoming().balance)) < 0.001
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /withdrawRequests/{requestId} {
+      allow get: if isVerifiedUser() && isValidId(requestId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if (isVerifiedUser() && existing().uid == request.auth.uid) || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidWithdrawRequest(incoming(), requestId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().adminNote == '' &&
+        !('processedAt' in incoming()) &&
+        incoming().requestedAt == request.time &&
+        exists(/databases/$(database)/documents/wallets/$(request.auth.uid)) &&
+        math.abs((get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balance - getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.balance) - incoming().amount) < 0.001 &&
+        math.abs((getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.pendingWithdraw - get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.pendingWithdraw) - incoming().amount) < 0.001;
+      allow update: if isAdmin() &&
+        isValidId(requestId) &&
+        isValidWithdrawRequest(incoming(), requestId) &&
+        existing().status == 'pending' &&
+        incoming().status in ['paid', 'rejected'] &&
+        incoming().id == existing().id &&
+        incoming().uid == existing().uid &&
+        incoming().amount == existing().amount &&
+        incoming().method == existing().method &&
+        incoming().accountDetails == existing().accountDetails &&
+        incoming().requestedAt == existing().requestedAt &&
+        incoming().processedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'processedAt']);
+      allow delete: if false;
+    }
+
+    match /walletTransactions/{txId} {
+      allow get: if isVerifiedUser() && isValidId(txId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if (isVerifiedUser() && existing().uid == request.auth.uid) || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(txId) &&
+        isValidWalletTransaction(incoming(), txId) &&
+        incoming().createdAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().uid == request.auth.uid &&
+            incoming().type == 'withdraw_request' &&
+            isValidId(incoming().referenceId) &&
+            existsAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().referenceId)) &&
+            getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().referenceId)).data.uid == request.auth.uid &&
+            math.abs(getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().referenceId)).data.amount - incoming().amount) < 0.001
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidWorkspaceRoot(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidWorkspaceRoot(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['initialized', 'updatedAt']);
+      allow delete: if false;
+
+      match /mailLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId) && hasWorkspaceParent(userId);
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerUid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidMailLog(incoming(), logId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().syncedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidMailLog(incoming(), logId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().messageId == existing().messageId &&
+          incoming().syncedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['threadId', 'from', 'to', 'subject', 'folder', 'starred', 'snippet', 'notes', 'syncedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId) && hasWorkspaceParent(userId);
+      }
+
+      match /customFolders/{folderId} {
+        allow get: if isOwner(userId) && isValidId(folderId) && hasWorkspaceParent(userId);
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerUid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(folderId) &&
+          isValidCustomFolder(incoming(), folderId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().createdAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(folderId) &&
+          isValidCustomFolder(incoming(), folderId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'query']);
+        allow delete: if isOwner(userId) && isValidId(folderId) && hasWorkspaceParent(userId);
+      }
+
+      match /contacts/{contactId} {
+        allow get: if isOwner(userId) && isValidId(contactId) && hasWorkspaceParent(userId);
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerUid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(contactId) &&
+          isValidContact(incoming(), contactId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(contactId) &&
+          isValidContact(incoming(), contactId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().id == existing().id &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'company', 'phone', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(contactId) && hasWorkspaceParent(userId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId) && hasWorkspaceParent(userId);
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerUid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), noteId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), noteId) &&
+          hasWorkspaceParent(userId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().id == existing().id &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'status', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(noteId) && hasWorkspaceParent(userId);
+      }
+
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId) && prefId == 'settings' && hasWorkspaceParent(userId);
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+          isValidId(prefId) &&
+          prefId == 'settings' &&
+          isValidPreferences(incoming()) &&
+          hasWorkspaceParent(userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(prefId) &&
+          prefId == 'settings' &&
+          isValidPreferences(incoming()) &&
+          hasWorkspaceParent(userId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['density', 'signature', 'defaultView', 'theme', 'autoSyncInbox', 'updatedAt']);
+        allow delete: if false;
+      }
     }
   }
 }

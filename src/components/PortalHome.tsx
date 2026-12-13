@@ -2,23 +2,30 @@ import React, { useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
-  Inbox,
-  Mail,
+  Database,
+  Folder,
+  Globe,
   Search,
   Sparkles,
+  StickyNote,
   TrendingUp,
+  Users,
+  Wallet,
   X,
 } from 'lucide-react';
-import { EmailMessage, FolderCounts, PortalArticle } from '../types';
+import { formatMoney } from '../lib/taskWalletService';
+import { PortalArticle, WorkspaceDatabaseState } from '../types';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface PortalHomeProps {
   isAuthenticated: boolean;
   userName: string;
-  emails: EmailMessage[];
-  folderCounts: FolderCounts;
-  onOpenMail: (emailId?: string) => void;
-  onSearchMail: (query: string) => void;
+  workspaceDb: WorkspaceDatabaseState | null;
+  walletBalance: number;
+  activeTasksCount: number;
+  onOpenTasks: () => void;
+  onOpenWallet: () => void;
+  onOpenWorkspace: (tab?: 'notes' | 'contacts') => void;
   onSignIn: () => void;
   onOpenLegal: (page: 'privacy' | 'terms') => void;
 }
@@ -61,9 +68,9 @@ const PORTAL_ARTICLES: PortalArticle[] = [
   {
     id: 'art-4',
     category: 'Lifestyle',
-    title: 'Why structured inbox triage and calm morning desk rituals boost deep work output',
+    title: 'Why structured daily notes and calm morning desk rituals boost deep work output',
     summary:
-      'Productivity researchers found that batching email review into two focused windows and keeping a single daily task log reduces context switching by nearly half.',
+      'Productivity researchers found that batching reviews into two focused windows and keeping a single daily task log reduces context switching by nearly half.',
     source: 'Box Review Life',
     publishedAt: '3h ago',
     readTime: '3 min read',
@@ -72,9 +79,9 @@ const PORTAL_ARTICLES: PortalArticle[] = [
   {
     id: 'art-5',
     category: 'Finance',
-    title: 'Small business software adoption accelerates around spreadsheet-backed operations',
+    title: 'Small business software adoption accelerates around cloud-backed operations',
     summary:
-      'Teams increasingly prefer transparent spreadsheet databases paired with unified messaging so non-technical operators can audit every customer record.',
+      'Teams increasingly prefer transparent cloud workspace databases paired with organized contacts and notes so operators can track every client interaction.',
     source: 'Box Review Finance',
     publishedAt: '4h ago',
     readTime: '4 min read',
@@ -82,7 +89,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
   {
     id: 'art-6',
     category: 'Tech',
-    title: 'Zero-redirect authentication streamlines multi-account webmail workflows',
+    title: 'Zero-redirect authentication streamlines multi-device workspace workflows',
     summary:
       'Modern browser sign-in prompts allow users to authenticate seamlessly without jumping across multiple tabs, preserving context and lowering friction.',
     source: 'Box Review Tech',
@@ -103,7 +110,7 @@ const TRENDING_TOPICS = [
   'Global Markets Rally',
   'Clean Aviation Turbine',
   '2026 Tech Earnings',
-  'Spreadsheet Workflows',
+  'Cloud Workspace Workflows',
   'Winter Weather Outlook',
 ];
 
@@ -141,10 +148,12 @@ const ArticleImage: React.FC<{ src?: string; alt: string; className?: string }> 
 export const PortalHome: React.FC<PortalHomeProps> = ({
   isAuthenticated,
   userName,
-  emails,
-  folderCounts,
-  onOpenMail,
-  onSearchMail,
+  workspaceDb,
+  walletBalance,
+  activeTasksCount,
+  onOpenTasks,
+  onOpenWallet,
+  onOpenWorkspace,
   onSignIn,
   onOpenLegal,
 }) => {
@@ -166,43 +175,32 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
   const heroArticle = filteredArticles[0] || PORTAL_ARTICLES[0];
   const secondaryArticles = filteredArticles.slice(1);
 
-  const handlePortalSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchInput.trim()) return;
-    if (isAuthenticated) {
-      onSearchMail(searchInput.trim());
-    }
-  };
-
   return (
     <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950">
       {/* Box Review Search & Markets Band */}
       <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-          <form onSubmit={handlePortalSearch} className="flex-1 max-w-2xl flex items-center gap-2">
+          <div className="flex-1 max-w-2xl flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={
-                  isAuthenticated
-                    ? 'Search your Box Review Mail inbox or filter news stories...'
-                    : 'Filter Box Review News & Finance headlines...'
-                }
+                placeholder="Filter Box Review News & Finance headlines..."
                 className="w-full h-11 pl-10 pr-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-[#6001D2] focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition-colors"
               />
             </div>
-            {isAuthenticated && (
+            {searchInput && (
               <button
-                type="submit"
-                className="h-11 px-5 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                type="button"
+                onClick={() => setSearchInput('')}
+                className="h-11 px-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
               >
-                Search Mail
+                Clear
               </button>
             )}
-          </form>
+          </div>
 
           {/* Compact Market Strip */}
           <div className="flex items-center gap-3 overflow-x-auto pb-1 lg:pb-0">
@@ -346,88 +344,140 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
             </div>
           </div>
 
-          {/* Right 4 Columns: Box Review Mail Widget & Trending */}
+          {/* Right 4 Columns: Box Review Workspace Widget & Trending */}
           <aside className="lg:col-span-4 space-y-6">
-            {/* Mail Preview Widget */}
+            {/* Workspace Preview Widget */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
               <div className="bg-[#6001D2] px-5 py-3.5 flex items-center justify-between text-white">
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
-                  <span className="text-sm font-bold">Box Review Mail</span>
+                  <Database className="h-4 w-4" />
+                  <span className="text-sm font-bold">Box Review Workspace</span>
                 </div>
-                {isAuthenticated && (
+                {isAuthenticated && workspaceDb && (
                   <span className="text-xs font-mono tabular-nums bg-white/15 px-2 py-0.5 rounded">
-                    {folderCounts.inboxUnread} unread
+                    {workspaceDb.notes.filter((n) => n.status === 'Active').length} active
                   </span>
                 )}
               </div>
 
               {isAuthenticated ? (
-                <div className="p-4">
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                    Signed in as <span className="font-semibold text-slate-800 dark:text-slate-200">{userName}</span>
+                <div className="p-4 space-y-4">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    Signed in as{' '}
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {userName}
+                    </span>
                   </div>
-                  {emails.length > 0 ? (
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <button
+                      type="button"
+                      onClick={() => onOpenWorkspace('notes')}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 hover:border-[#6001D2]/50 transition-colors"
+                    >
+                      <StickyNote className="h-4 w-4 mx-auto text-[#6001D2] dark:text-purple-300" />
+                      <div className="mt-1 text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {workspaceDb?.notes.length ?? 0}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Notes</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenWorkspace('contacts')}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 hover:border-[#6001D2]/50 transition-colors"
+                    >
+                      <Users className="h-4 w-4 mx-auto text-emerald-600 dark:text-emerald-400" />
+                      <div className="mt-1 text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {workspaceDb?.contacts.length ?? 0}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Contacts</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenWorkspace('notes')}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 hover:border-[#6001D2]/50 transition-colors"
+                    >
+                      <Folder className="h-4 w-4 mx-auto text-amber-600 dark:text-amber-400" />
+                      <div className="mt-1 text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {workspaceDb?.customFolders.length ?? 0}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Folders</div>
+                    </button>
+                  </div>
+
+                  {workspaceDb && workspaceDb.notes.length > 0 && (
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {emails.slice(0, 4).map((msg) => (
+                      {workspaceDb.notes.slice(0, 3).map((note) => (
                         <button
-                          key={msg.id}
+                          key={note.id}
                           type="button"
-                          onClick={() => onOpenMail(msg.id)}
-                          className="w-full text-left py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 px-2 -mx-2 rounded-lg transition-colors"
+                          onClick={() => onOpenWorkspace('notes')}
+                          className="w-full text-left py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 px-2 -mx-2 rounded-lg transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`text-xs truncate ${
-                                msg.isUnread
-                                  ? 'font-bold text-slate-900 dark:text-slate-100'
-                                  : 'font-medium text-slate-600 dark:text-slate-300'
-                              }`}
-                            >
-                              {msg.fromName}
+                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                              {note.title}
                             </span>
-                            <span className="text-[11px] font-mono tabular-nums text-slate-400 shrink-0">
-                              {new Date(msg.timestamp).toLocaleDateString(undefined, {
-                                month: 'short',
-                                day: 'numeric',
-                              })}
+                            <span className="text-[10px] font-medium text-slate-400 shrink-0">
+                              {note.status}
                             </span>
                           </div>
-                          <div
-                            className={`text-xs truncate mt-0.5 ${
-                              msg.isUnread
-                                ? 'font-semibold text-slate-800 dark:text-slate-200'
-                                : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            {msg.subject}
-                          </div>
+                          {note.content && (
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {note.content}
+                            </div>
+                          )}
                         </button>
                       ))}
                     </div>
-                  ) : (
-                    <div className="py-6 text-center text-xs text-slate-500">
-                      No messages loaded yet. Open Mail to view your inbox.
-                    </div>
                   )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={onOpenWallet}
+                      className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/30 p-2.5 text-left hover:border-emerald-400 transition-colors"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <Wallet className="h-3.5 w-3.5" />
+                        <span>Wallet</span>
+                      </div>
+                      <div className="mt-1 text-base font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
+                        {formatMoney(walletBalance)}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenTasks}
+                      className="rounded-lg border border-purple-200 dark:border-purple-900 bg-purple-50/60 dark:bg-purple-950/30 p-2.5 text-left hover:border-[#6001D2] transition-colors"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6001D2] dark:text-purple-300">
+                        <Globe className="h-3.5 w-3.5" />
+                        <span>Website Tasks</span>
+                      </div>
+                      <div className="mt-1 text-base font-bold font-mono tabular-nums text-[#6001D2] dark:text-purple-300">
+                        {activeTasksCount} active
+                      </div>
+                    </button>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={() => onOpenMail()}
-                    className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white py-2.5 px-4 text-xs font-semibold transition-colors"
+                    onClick={() => onOpenWorkspace('notes')}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white py-2.5 px-4 text-xs font-semibold transition-colors"
                   >
-                    <Inbox className="h-4 w-4" />
-                    Go to Full Box Review Mail
+                    <Database className="h-4 w-4" />
+                    Open Workspace Database
                   </button>
                 </div>
               ) : (
                 <div className="p-5">
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    Read your Gmail right inside Box Review Mail
+                    Sync your Box Review Workspace
                   </p>
                   <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Sign in with Google One Tap or the button below. Your mail, custom folders, and
-                    Google Sheets database sync automatically.
+                    Sign in with Google One Tap or the button below. Your notes, contacts, folders,
+                    and workspace preferences sync automatically.
                   </p>
                   <div className="mt-4">
                     <GoogleSignInButton onClick={onSignIn} className="!w-full" />
@@ -510,7 +560,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
               </p>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Reporting across Box Review editorial desks tracks how teams and households adopt
-                real-time communication, financial clarity, and structured cloud workspaces without
+                clear organization, financial visibility, and structured cloud workspaces without
                 adding operational complexity.
               </p>
             </div>

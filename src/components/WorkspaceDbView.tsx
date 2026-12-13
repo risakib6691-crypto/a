@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Archive,
   Check,
   Database,
-  ExternalLink,
   Folder,
-  Link2,
-  Mail,
-  Plus,
   RefreshCw,
   Settings,
   StickyNote,
@@ -15,53 +12,46 @@ import {
 } from 'lucide-react';
 import {
   CustomFolder,
-  EmailMessage,
-  SheetContact,
-  SheetDatabaseState,
-  SheetNote,
   UserPreferences,
+  WorkspaceContact,
+  WorkspaceDatabaseState,
+  WorkspaceNote,
 } from '../types';
 
-interface SheetsDbViewProps {
-  sheetDb: SheetDatabaseState | null;
+interface WorkspaceDbViewProps {
+  workspaceDb: WorkspaceDatabaseState | null;
   loading: boolean;
-  emails: EmailMessage[];
-  initialTab?: 'mail_log' | 'contacts' | 'notes' | 'folders' | 'preferences';
+  initialTab?: 'notes' | 'contacts' | 'folders' | 'preferences' | 'saved_logs';
   onRefresh: () => void;
-  onConnectSheet: (sheetIdOrUrl: string) => void;
-  onRequestSyncInbox: () => void;
-  onRequestAddContact: (contact: Omit<SheetContact, 'id' | 'updatedAt'>) => void;
-  onRequestDeleteContact: (contact: SheetContact) => void;
+  onRequestAddContact: (contact: Omit<WorkspaceContact, 'id' | 'updatedAt'>) => void;
+  onRequestDeleteContact: (contact: WorkspaceContact) => void;
   onRequestAddNote: (title: string, content: string) => void;
-  onRequestToggleNote: (note: SheetNote) => void;
-  onRequestDeleteNote: (note: SheetNote) => void;
+  onRequestToggleNote: (note: WorkspaceNote) => void;
+  onRequestDeleteNote: (note: WorkspaceNote) => void;
+  onRequestCreateFolder: (name: string, query: string, color: string) => void;
   onRequestDeleteFolder: (folder: CustomFolder) => void;
   onRequestSavePrefs: (prefs: UserPreferences) => void;
-  onComposeTo: (email: string) => void;
 }
 
-export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
-  sheetDb,
+const FOLDER_COLORS = ['#6001D2', '#0F766E', '#B45309', '#1D4ED8', '#BE123C'];
+
+export const WorkspaceDbView: React.FC<WorkspaceDbViewProps> = ({
+  workspaceDb,
   loading,
-  emails,
-  initialTab = 'mail_log',
+  initialTab = 'notes',
   onRefresh,
-  onConnectSheet,
-  onRequestSyncInbox,
   onRequestAddContact,
   onRequestDeleteContact,
   onRequestAddNote,
   onRequestToggleNote,
   onRequestDeleteNote,
+  onRequestCreateFolder,
   onRequestDeleteFolder,
   onRequestSavePrefs,
-  onComposeTo,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'mail_log' | 'contacts' | 'notes' | 'folders' | 'preferences'
+    'notes' | 'contacts' | 'folders' | 'preferences' | 'saved_logs'
   >(initialTab);
-  const [sheetLinkInput, setSheetLinkInput] = useState('');
-  const [showLinkModal, setShowLinkModal] = useState(false);
 
   // Contact form
   const [contactName, setContactName] = useState('');
@@ -73,32 +63,37 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
   const [noteTitle, setNoteTitle] = useState('');
   const [noteContent, setNoteContent] = useState('');
 
+  // Folder form
+  const [folderName, setFolderName] = useState('');
+  const [folderTag, setFolderTag] = useState('');
+  const [folderColor, setFolderColor] = useState(FOLDER_COLORS[0]);
+
   // Prefs draft
   const [prefsDraft, setPrefsDraft] = useState<UserPreferences>(
-    sheetDb?.preferences || {
+    workspaceDb?.preferences || {
       density: 'comfortable',
-      signature: 'Sent from Box Review Mail',
-      defaultView: 'mail',
+      signature: 'Box Review Workspace',
+      defaultView: 'portal',
       theme: 'light',
-      autoSyncInbox: true,
+      autoSyncInbox: false,
     }
   );
 
   useEffect(() => {
-    if (sheetDb?.preferences) {
-      setPrefsDraft(sheetDb.preferences);
+    if (workspaceDb?.preferences) {
+      setPrefsDraft(workspaceDb.preferences);
     }
-  }, [sheetDb?.preferences]);
+  }, [workspaceDb?.preferences]);
 
-  if (!sheetDb) {
+  if (!workspaceDb) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-8 bg-[#F6F8FA] dark:bg-slate-950">
         <RefreshCw className="h-8 w-8 text-[#6001D2] animate-spin mb-3" />
         <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          Setting up your personal Google Sheets database...
+          Loading your Box Review workspace database...
         </div>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Checking Google Drive for BoxReview_Master_Database or creating a fresh spreadsheet.
+          Syncing your notes, contacts, custom folders, and preferences.
         </p>
       </div>
     );
@@ -128,18 +123,54 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
     setNoteContent('');
   };
 
+  const handleAddFolder = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!folderName.trim()) return;
+    onRequestCreateFolder(
+      folderName.trim(),
+      folderTag.trim() || folderName.trim().toLowerCase(),
+      folderColor
+    );
+    setFolderName('');
+    setFolderTag('');
+  };
+
   const tabs = [
-    { id: 'mail_log' as const, label: `Mail Log (${sheetDb.mailLogs.length})`, icon: <Mail className="h-4 w-4" /> },
-    { id: 'contacts' as const, label: `Contacts (${sheetDb.contacts.length})`, icon: <Users className="h-4 w-4" /> },
-    { id: 'notes' as const, label: `Notes & Tasks (${sheetDb.notes.length})`, icon: <StickyNote className="h-4 w-4" /> },
-    { id: 'folders' as const, label: `Folders (${sheetDb.customFolders.length})`, icon: <Folder className="h-4 w-4" /> },
-    { id: 'preferences' as const, label: 'Preferences', icon: <Settings className="h-4 w-4" /> },
+    {
+      id: 'notes' as const,
+      label: `Notes & Tasks (${workspaceDb.notes.length})`,
+      icon: <StickyNote className="h-4 w-4" />,
+    },
+    {
+      id: 'contacts' as const,
+      label: `Contacts (${workspaceDb.contacts.length})`,
+      icon: <Users className="h-4 w-4" />,
+    },
+    {
+      id: 'folders' as const,
+      label: `Folders (${workspaceDb.customFolders.length})`,
+      icon: <Folder className="h-4 w-4" />,
+    },
+    ...(workspaceDb.mailLogs.length > 0
+      ? [
+          {
+            id: 'saved_logs' as const,
+            label: `Archived Logs (${workspaceDb.mailLogs.length})`,
+            icon: <Archive className="h-4 w-4" />,
+          },
+        ]
+      : []),
+    {
+      id: 'preferences' as const,
+      label: 'Preferences',
+      icon: <Settings className="h-4 w-4" />,
+    },
   ];
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950 py-6 px-4 sm:px-6">
       <div className="mx-auto max-w-[1320px] space-y-6">
-        {/* Connected Spreadsheet Header */}
+        {/* Connected Database Header */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -148,19 +179,17 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
-                  {sheetDb.spreadsheetTitle}
+                  Box Review Workspace Database
                 </h1>
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                  Connected
+                  Cloud Synced
                 </span>
               </div>
               <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
-                <span className="font-mono truncate max-w-[300px]">
-                  ID: {sheetDb.spreadsheetId}
-                </span>
+                <span>Private Firebase Cloud Storage</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Last synced: {new Date(sheetDb.lastSyncedAt).toLocaleTimeString()}
+                  Last synced: {new Date(workspaceDb.lastSyncedAt).toLocaleTimeString()}
                 </span>
               </div>
             </div>
@@ -174,73 +203,10 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Reload Sheet
+              Reload Database
             </button>
-            <button
-              type="button"
-              onClick={() => setShowLinkModal((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
-            >
-              <Link2 className="h-3.5 w-3.5" />
-              Switch / Share Sheet
-            </button>
-            <button
-              type="button"
-              onClick={onRequestSyncInbox}
-              disabled={emails.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Sync Inbox ({emails.length}) to Sheet
-            </button>
-            <a
-              href={sheetDb.spreadsheetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap shrink-0"
-            >
-              Open in Google Sheets
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
           </div>
         </div>
-
-        {/* Connect Different/Shared Sheet Form */}
-        {showLinkModal && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!sheetLinkInput.trim()) return;
-              onConnectSheet(sheetLinkInput.trim());
-              setSheetLinkInput('');
-              setShowLinkModal(false);
-            }}
-            className="rounded-xl border border-[#6001D2]/30 bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
-          >
-            <input
-              type="text"
-              value={sheetLinkInput}
-              onChange={(e) => setSheetLinkInput(e.target.value)}
-              placeholder="Paste any Google Sheets URL or Spreadsheet ID (for shared/team DB)..."
-              className="flex-1 h-10 px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
-            />
-            <div className="flex items-center gap-2">
-              <button
-                type="submit"
-                className="h-10 px-4 rounded-lg bg-[#6001D2] text-white text-xs font-semibold hover:bg-[#4E01AA] whitespace-nowrap"
-              >
-                Connect Spreadsheet
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowLinkModal(false)}
-                className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        )}
 
         {/* Database Tabs */}
         <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl overflow-x-auto">
@@ -263,62 +229,84 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
 
         {/* Tab Content */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          {activeTab === 'mail_log' && (
-            <div>
-              <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Mail_Log Tab
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Emails you saved or synced from Box Review Mail into your Google Sheet.
-                  </p>
-                </div>
-              </div>
-              {sheetDb.mailLogs.length === 0 ? (
-                <div className="p-10 text-center">
-                  <Mail className="h-9 w-9 text-slate-300 dark:text-slate-700 mx-auto mb-2.5" />
-                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    No logged emails yet
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Click &quot;Save to Sheet DB&quot; inside any email or &quot;Sync Inbox&quot; above.
-                  </p>
+          {activeTab === 'notes' && (
+            <div className="p-5 space-y-5">
+              <form
+                onSubmit={handleAddNote}
+                className="flex flex-col sm:flex-row gap-3 pb-5 border-b border-slate-200 dark:border-slate-800"
+              >
+                <input
+                  type="text"
+                  value={noteTitle}
+                  onChange={(e) => setNoteTitle(e.target.value)}
+                  placeholder="Note or task title *"
+                  required
+                  className="sm:w-64 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                />
+                <input
+                  type="text"
+                  value={noteContent}
+                  onChange={(e) => setNoteContent(e.target.value)}
+                  placeholder="Details..."
+                  className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                />
+                <button
+                  type="submit"
+                  className="h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold whitespace-nowrap"
+                >
+                  Save Note
+                </button>
+              </form>
+
+              {workspaceDb.notes.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  No notes saved yet. Add your first note above.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                      <tr>
-                        <th className="px-4 py-3 font-semibold">From</th>
-                        <th className="px-4 py-3 font-semibold">Subject</th>
-                        <th className="px-4 py-3 font-semibold">Folder</th>
-                        <th className="px-4 py-3 font-semibold">Starred</th>
-                        <th className="px-4 py-3 font-semibold">Synced At</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {sheetDb.mailLogs.map((log) => (
-                        <tr key={log.messageId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100 max-w-[200px] truncate">
-                            {log.from}
-                          </td>
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-200 max-w-[340px] truncate">
-                            {log.subject}
-                          </td>
-                          <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                            {log.folder}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                            {log.starred}
-                          </td>
-                          <td className="px-4 py-3 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                            {log.syncedAt ? new Date(log.syncedAt).toLocaleString() : '-'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {workspaceDb.notes.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div
+                          className={`text-sm font-semibold ${
+                            n.status === 'Done'
+                              ? 'line-through text-slate-400'
+                              : 'text-slate-900 dark:text-slate-100'
+                          }`}
+                        >
+                          {n.title}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                          {n.content}
+                        </p>
+                        <div className="mt-2 text-[11px] text-slate-400">
+                          {n.status} · Updated{' '}
+                          {n.updatedAt ? new Date(n.updatedAt).toLocaleDateString() : 'recently'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onRequestToggleNote(n)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          title={n.status === 'Done' ? 'Mark active' : 'Mark done'}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onRequestDeleteNote(n)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                          title="Delete note"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -364,13 +352,13 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                   type="submit"
                   className="h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold whitespace-nowrap"
                 >
-                  Add Contact to Sheet
+                  Add Contact
                 </button>
               </form>
 
-              {sheetDb.contacts.length === 0 ? (
+              {workspaceDb.contacts.length === 0 ? (
                 <div className="py-8 text-center text-xs text-slate-500">
-                  No contacts saved in your Google Sheet yet.
+                  No contacts saved yet.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -385,7 +373,7 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {sheetDb.contacts.map((c) => (
+                      {workspaceDb.contacts.map((c) => (
                         <tr key={c.id}>
                           <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                             {c.name}
@@ -399,14 +387,13 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                           <td className="px-4 py-3 font-mono tabular-nums text-slate-600 dark:text-slate-300">
                             {c.phone || '-'}
                           </td>
-                          <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => onComposeTo(c.email)}
+                          <td className="px-4 py-3 text-right space-x-3 whitespace-nowrap">
+                            <a
+                              href={`mailto:${c.email}`}
                               className="text-[#6001D2] dark:text-purple-300 font-semibold hover:underline"
                             >
-                              Mail
-                            </button>
+                              Email
+                            </a>
                             <button
                               type="button"
                               onClick={() => onRequestDeleteContact(c)}
@@ -424,86 +411,51 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
             </div>
           )}
 
-          {activeTab === 'notes' && (
+          {activeTab === 'folders' && (
             <div className="p-5 space-y-5">
               <form
-                onSubmit={handleAddNote}
-                className="flex flex-col sm:flex-row gap-3 pb-5 border-b border-slate-200 dark:border-slate-800"
+                onSubmit={handleAddFolder}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pb-5 border-b border-slate-200 dark:border-slate-800"
               >
                 <input
                   type="text"
-                  value={noteTitle}
-                  onChange={(e) => setNoteTitle(e.target.value)}
-                  placeholder="Note or task title *"
+                  value={folderName}
+                  onChange={(e) => setFolderName(e.target.value)}
+                  placeholder="Folder name *"
                   required
-                  className="sm:w-64 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
+                  className="sm:w-56 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
                 />
                 <input
                   type="text"
-                  value={noteContent}
-                  onChange={(e) => setNoteContent(e.target.value)}
-                  placeholder="Details..."
+                  value={folderTag}
+                  onChange={(e) => setFolderTag(e.target.value)}
+                  placeholder="Category tag (optional)"
                   className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#6001D2]"
                 />
+                <div className="flex items-center gap-1.5 px-1">
+                  {FOLDER_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setFolderColor(c)}
+                      style={{ backgroundColor: c }}
+                      className={`h-5 w-5 rounded-full ${
+                        folderColor === c ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white' : ''
+                      }`}
+                      aria-label={`Color ${c}`}
+                    />
+                  ))}
+                </div>
                 <button
                   type="submit"
                   className="h-10 px-4 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold whitespace-nowrap"
                 >
-                  Save to Notes_Tasks
+                  Create Folder
                 </button>
               </form>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {sheetDb.notes.map((n) => (
-                  <div
-                    key={n.id}
-                    className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div
-                        className={`text-sm font-semibold ${
-                          n.status === 'Done'
-                            ? 'line-through text-slate-400'
-                            : 'text-slate-900 dark:text-slate-100'
-                        }`}
-                      >
-                        {n.title}
-                      </div>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                        {n.content}
-                      </p>
-                      <div className="mt-2 text-[11px] text-slate-400">
-                        {n.status} · Updated {n.updatedAt ? new Date(n.updatedAt).toLocaleDateString() : 'recently'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onRequestToggleNote(n)}
-                        className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        title={n.status === 'Done' ? 'Mark active' : 'Mark done'}
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onRequestDeleteNote(n)}
-                        className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
-                        title="Delete note"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'folders' && (
-            <div className="p-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {sheetDb.customFolders.map((cf) => (
+                {workspaceDb.customFolders.map((cf) => (
                   <div
                     key={cf.id}
                     className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
@@ -515,7 +467,7 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                           {cf.name}
                         </div>
                         <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
-                          Query: {cf.query}
+                          Tag: {cf.query}
                         </div>
                       </div>
                     </div>
@@ -523,13 +475,46 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                       type="button"
                       onClick={() => onRequestDeleteFolder(cf)}
                       className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
-                      title="Delete folder from Google Sheet"
+                      title="Delete folder"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {activeTab === 'saved_logs' && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">From</th>
+                    <th className="px-4 py-3 font-semibold">Subject</th>
+                    <th className="px-4 py-3 font-semibold">Folder</th>
+                    <th className="px-4 py-3 font-semibold">Saved At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {workspaceDb.mailLogs.map((log) => (
+                    <tr key={log.messageId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100 max-w-[200px] truncate">
+                        {log.from}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200 max-w-[340px] truncate">
+                        {log.subject}
+                      </td>
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                        {log.folder}
+                      </td>
+                      <td className="px-4 py-3 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {log.syncedAt ? new Date(log.syncedAt).toLocaleString() : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
@@ -543,7 +528,7 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
             >
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Message List Density
+                  List Density
                 </label>
                 <select
                   value={prefsDraft.density}
@@ -555,8 +540,8 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                   }
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
                 >
-                  <option value="comfortable">Comfortable (with snippet preview)</option>
-                  <option value="compact">Compact (high density)</option>
+                  <option value="comfortable">Comfortable</option>
+                  <option value="compact">Compact</option>
                 </select>
               </div>
 
@@ -593,15 +578,17 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                   }
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
                 >
-                  <option value="mail">Box Review Mail Inbox</option>
                   <option value="portal">Box Review Portal Home</option>
-                  <option value="sheets">Google Sheets Database</option>
+                  <option value="tasks">Website Tasks</option>
+                  <option value="wallet">Wallet &amp; Withdrawals</option>
+                  <option value="database">Workspace Database</option>
+                  <option value="contacts">Contacts</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Email Signature (Stored in Google Sheet)
+                  Workspace Signature / Bio
                 </label>
                 <textarea
                   rows={3}
@@ -611,31 +598,11 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                 />
               </div>
 
-              <label className="flex items-start gap-3 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={prefsDraft.autoSyncInbox}
-                  onChange={(e) =>
-                    setPrefsDraft((p) => ({ ...p, autoSyncInbox: e.target.checked }))
-                  }
-                  className="mt-0.5 h-4 w-4 accent-[#6001D2]"
-                />
-                <span className="text-xs leading-relaxed">
-                  <span className="block font-semibold text-slate-900 dark:text-slate-100">
-                    Auto-sync incoming Inbox emails to my Google Sheet
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Automatically updates Mail_Log in your own spreadsheet whenever new messages
-                    arrive in your Inbox.
-                  </span>
-                </span>
-              </label>
-
               <button
                 type="submit"
                 className="px-5 py-2.5 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold"
               >
-                Save Preferences to Google Sheet
+                Save Preferences
               </button>
             </form>
           )}

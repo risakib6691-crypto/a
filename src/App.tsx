@@ -2,44 +2,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { LogOut, Moon, Sun } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
-import { ComposeDraftInput, ComposeModal } from './components/ComposeModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { LegalPagesView } from './components/LegalPagesView';
-import { MailWorkspace } from './components/MailWorkspace';
 import { PortalHome } from './components/PortalHome';
-import { SheetsDbView } from './components/SheetsDbView';
+import { SignInAnalyticsView } from './components/SignInAnalyticsView';
+import { TasksView } from './components/TasksView';
+import { WalletView } from './components/WalletView';
+import { WorkspaceDbView } from './components/WorkspaceDbView';
 import {
-  AuthExpiredError,
-  fetchAttachmentBlobUrl,
-  fetchFolderCounts,
-  fetchMessages,
-  modifyMessageLabels,
-  saveDraft,
-  sendEmail,
-  trashMessages,
-} from './lib/gmailService';
-import {
-  clearAccessToken,
-  getAccessToken,
   googleSignIn,
   initAuth,
   initGoogleOneTap,
   logout,
 } from './lib/googleAuth';
-import {
-  connectCustomSpreadsheet,
-  emailToSheetLog,
-  initOrFindDatabaseSheet,
-  loadDatabaseState,
-  saveContactsToSheet,
-  saveCustomFoldersToSheet,
-  saveMailLogsToSheet,
-  saveNotesToSheet,
-  savePreferencesToSheet,
-  syncIncomingInboxToSheet,
-} from './lib/sheetsDbService';
-import { SignInAnalyticsView } from './components/SignInAnalyticsView';
 import {
   ensureUserSignInRecorded,
   fetchMySignInProfile,
@@ -48,28 +24,52 @@ import {
   recordUserSignIn,
 } from './lib/signInTracker';
 import {
+  createWebsiteTask,
+  deleteWebsiteTask,
+  ensureAndLoadWallet,
+  formatMoney,
+  loadActiveTasks,
+  loadAllSubmissionsAdmin,
+  loadAllTasksAdmin,
+  loadAllWithdrawalsAdmin,
+  loadUserSubmissions,
+  loadUserWalletTransactions,
+  loadUserWithdrawals,
+  processWithdrawalAdmin,
+  requestWithdrawal,
+  reviewTaskSubmission,
+  seedStarterWebsiteTasks,
+  submitWebsiteTask,
+  toggleTaskStatus,
+} from './lib/taskWalletService';
+import {
+  addContactInDb,
+  addNoteInDb,
+  createCustomFolderInDb,
+  deleteContactFromDb,
+  deleteCustomFolderFromDb,
+  deleteNoteFromDb,
+  loadWorkspaceDb,
+  savePreferencesToDb,
+  toggleNoteInDb,
+} from './lib/workspaceDbService';
+import {
   AppView,
   ConfirmDialogState,
   CustomFolder,
-  EmailAttachment,
-  EmailMessage,
-  FolderCounts,
-  MailFolderId,
-  SheetContact,
-  SheetDatabaseState,
-  SheetNote,
   SignInAnalyticsSummary,
+  TaskSubmission,
   UserPreferences,
   UserSignInProfile,
+  WalletAccount,
+  WalletTransaction,
+  WebsiteTask,
+  WithdrawMethod,
+  WithdrawRequest,
+  WorkspaceContact,
+  WorkspaceDatabaseState,
+  WorkspaceNote,
 } from './types';
-
-const INITIAL_COUNTS: FolderCounts = {
-  inboxUnread: 0,
-  inboxTotal: 0,
-  starred: 0,
-  drafts: 0,
-  trash: 0,
-};
 
 const CLOSED_CONFIRM: ConfirmDialogState = {
   isOpen: false,
@@ -81,14 +81,12 @@ const CLOSED_CONFIRM: ConfirmDialogState = {
 
 export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [oneTapStatus, setOneTapStatus] = useState<'idle' | 'ready' | 'dismissed' | 'unavailable'>(
     'idle'
   );
-  const [previewPortalMode, setPreviewPortalMode] = useState(false);
 
   const [activeView, setActiveView] = useState<AppView>(() => {
     if (typeof window !== 'undefined') {
@@ -98,26 +96,14 @@ export default function App() {
       if (page === 'privacy' || path === '/privacy') return 'privacy';
       if (page === 'terms' || path === '/terms') return 'terms';
     }
-    return 'mail';
+    return 'portal';
   });
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Gmail state
-  const [activeFolder, setActiveFolder] = useState<MailFolderId>('INBOX');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [emails, setEmails] = useState<EmailMessage[]>([]);
-  const [inboxMessages, setInboxMessages] = useState<EmailMessage[]>([]);
-  const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
-  const [mailLoading, setMailLoading] = useState(false);
-  const [mailLoadingMore, setMailLoadingMore] = useState(false);
-  const [mailError, setMailError] = useState<string | null>(null);
-  const [folderCounts, setFolderCounts] = useState<FolderCounts>(INITIAL_COUNTS);
-
-  // Google Sheets DB state
-  const [sheetDb, setSheetDb] = useState<SheetDatabaseState | null>(null);
-  const [sheetLoading, setSheetLoading] = useState(false);
-  const [syncingInbox, setSyncingInbox] = useState(false);
+  // Firestore Workspace DB state
+  const [workspaceDb, setWorkspaceDb] = useState<WorkspaceDatabaseState | null>(null);
+  const [dbLoading, setDbLoading] = useState(false);
 
   // Firestore Sign-In Analytics state
   const [signInSummary, setSignInSummary] = useState<SignInAnalyticsSummary | null>(null);
@@ -125,11 +111,17 @@ export default function App() {
   const [signInLoading, setSignInLoading] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
 
-  // Modals
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [composeInitial, setComposeInitial] = useState<Partial<ComposeDraftInput> | undefined>(
-    undefined
-  );
+  // Tasks & Wallet state
+  const [tasks, setTasks] = useState<WebsiteTask[]>([]);
+  const [mySubmissions, setMySubmissions] = useState<TaskSubmission[]>([]);
+  const [adminSubmissions, setAdminSubmissions] = useState<TaskSubmission[]>([]);
+  const [wallet, setWallet] = useState<WalletAccount | null>(null);
+  const [myWithdrawals, setMyWithdrawals] = useState<WithdrawRequest[]>([]);
+  const [adminWithdrawals, setAdminWithdrawals] = useState<WithdrawRequest[]>([]);
+  const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
+  const [taskWalletLoading, setTaskWalletLoading] = useState(false);
+
+  // Confirmation modal
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CLOSED_CONFIRM);
 
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
@@ -149,20 +141,6 @@ export default function App() {
     }
     setActiveView(page);
   }, []);
-
-  const handleSessionError = useCallback(
-    (err: unknown) => {
-      if (err instanceof AuthExpiredError) {
-        clearAccessToken();
-        setAccessToken(null);
-        setAuthError(err.message);
-        showToast(err.message, 'error');
-        return true;
-      }
-      return false;
-    },
-    [showToast]
-  );
 
   const refreshSignInAnalytics = useCallback(async (user: User | null) => {
     if (!user) {
@@ -186,30 +164,79 @@ export default function App() {
     }
   }, []);
 
+  const refreshTaskWalletState = useCallback(
+    async (user: User | null) => {
+      if (!user) {
+        setTasks([]);
+        setMySubmissions([]);
+        setAdminSubmissions([]);
+        setWallet(null);
+        setMyWithdrawals([]);
+        setAdminWithdrawals([]);
+        setWalletTransactions([]);
+        return;
+      }
+      setTaskWalletLoading(true);
+      try {
+        const adminFlag = isOwnerAdmin(user);
+        const [walletAcc, loadedTasks, userSubs, userWithdraws, userTxs] = await Promise.all([
+          ensureAndLoadWallet(user.uid),
+          adminFlag ? loadAllTasksAdmin() : loadActiveTasks(),
+          loadUserSubmissions(user.uid),
+          loadUserWithdrawals(user.uid),
+          loadUserWalletTransactions(user.uid),
+        ]);
+        setWallet(walletAcc);
+        setTasks(loadedTasks);
+        setMySubmissions(userSubs);
+        setMyWithdrawals(userWithdraws);
+        setWalletTransactions(userTxs);
+
+        if (adminFlag) {
+          const [allSubs, allWithdraws] = await Promise.all([
+            loadAllSubmissionsAdmin(),
+            loadAllWithdrawalsAdmin(),
+          ]);
+          setAdminSubmissions(allSubs);
+          setAdminWithdrawals(allWithdraws);
+        } else {
+          setAdminSubmissions([]);
+          setAdminWithdrawals([]);
+        }
+      } catch (err: unknown) {
+        showToast(
+          err instanceof Error ? err.message : 'Failed to load tasks and wallet.',
+          'error'
+        );
+      } finally {
+        setTaskWalletLoading(false);
+      }
+    },
+    [showToast]
+  );
+
   // Auth listener + Google One Tap initialization
   useEffect(() => {
     const unsubscribe = initAuth(
-      (user, token) => {
+      (user) => {
         setFirebaseUser(user);
-        setAccessToken(token);
         setAuthResolved(true);
         setAuthError(null);
         void ensureUserSignInRecorded(user).then(() => refreshSignInAnalytics(user));
-      },
-      (user) => {
-        setFirebaseUser(user);
-        setAccessToken(getAccessToken());
-        setAuthResolved(true);
-        void ensureUserSignInRecorded(user).then(() => refreshSignInAnalytics(user));
+        void refreshTaskWalletState(user);
       },
       () => {
         setFirebaseUser(null);
-        setAccessToken(null);
-        setEmails([]);
-        setSheetDb(null);
+        setWorkspaceDb(null);
         setSignInSummary(null);
         setMySignInProfile(null);
-        setFolderCounts(INITIAL_COUNTS);
+        setTasks([]);
+        setMySubmissions([]);
+        setAdminSubmissions([]);
+        setWallet(null);
+        setMyWithdrawals([]);
+        setAdminWithdrawals([]);
+        setWalletTransactions([]);
         setAuthResolved(true);
       }
     );
@@ -220,25 +247,24 @@ export default function App() {
         void recordUserSignIn(user, 'google_one_tap', true).then(() =>
           refreshSignInAnalytics(user)
         );
+        void refreshTaskWalletState(user);
         showToast(`Signed in via Google One Tap as ${user.displayName || user.email}`);
       },
       (status) => setOneTapStatus(status)
     );
 
     return () => unsubscribe();
-  }, [showToast, refreshSignInAnalytics]);
+  }, [showToast, refreshSignInAnalytics, refreshTaskWalletState]);
 
   const handleGoogleSignIn = async () => {
     setIsSigningIn(true);
     setAuthError(null);
     try {
-      const res = await googleSignIn(firebaseUser?.email);
-      setFirebaseUser(res.user);
-      setAccessToken(res.accessToken);
-      setPreviewPortalMode(false);
-      await recordUserSignIn(res.user, 'google_popup', true);
-      await refreshSignInAnalytics(res.user);
-      showToast(`Welcome to Box Review, ${res.user.displayName || res.user.email}`);
+      const user = await googleSignIn(firebaseUser?.email);
+      setFirebaseUser(user);
+      await recordUserSignIn(user, 'google_popup', true);
+      await refreshSignInAnalytics(user);
+      showToast(`Welcome to Box Review, ${user.displayName || user.email}`);
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.';
@@ -251,68 +277,26 @@ export default function App() {
   const handleLogout = async () => {
     await logout();
     setFirebaseUser(null);
-    setAccessToken(null);
-    setEmails([]);
-    setSheetDb(null);
+    setWorkspaceDb(null);
     setSignInSummary(null);
     setMySignInProfile(null);
-    setPreviewPortalMode(false);
+    setTasks([]);
+    setMySubmissions([]);
+    setAdminSubmissions([]);
+    setWallet(null);
+    setMyWithdrawals([]);
+    setAdminWithdrawals([]);
+    setWalletTransactions([]);
+    setActiveView('portal');
     showToast('Signed out cleanly.');
   };
 
-  const loadEmails = useCallback(
-    async (folder: MailFolderId, query: string, pageToken?: string, append = false) => {
-      if (!accessToken) return;
-      if (append) {
-        setMailLoadingMore(true);
-      } else {
-        setMailLoading(true);
-      }
-      setMailError(null);
-
-      try {
-        const customFolder = sheetDb?.customFolders.find((f) => f.id === folder);
-        const res = await fetchMessages(
-          accessToken,
-          folder,
-          query,
-          customFolder?.query || '',
-          25,
-          pageToken
-        );
-        setEmails((prev) => (append ? [...prev, ...res.messages] : res.messages));
-        if (folder === 'INBOX' && !query.trim() && !append) {
-          setInboxMessages(res.messages);
-        }
-        setNextPageToken(res.nextPageToken);
-      } catch (err: unknown) {
-        if (!handleSessionError(err)) {
-          setMailError(err instanceof Error ? err.message : 'Failed to load emails.');
-        }
-      } finally {
-        setMailLoading(false);
-        setMailLoadingMore(false);
-      }
-    },
-    [accessToken, sheetDb?.customFolders, handleSessionError]
-  );
-
-  const loadCounts = useCallback(async () => {
-    if (!accessToken) return;
+  const initWorkspaceDatabase = useCallback(async () => {
+    if (!firebaseUser) return;
+    setDbLoading(true);
     try {
-      const counts = await fetchFolderCounts(accessToken);
-      setFolderCounts(counts);
-    } catch (err: unknown) {
-      handleSessionError(err);
-    }
-  }, [accessToken, handleSessionError]);
-
-  const initSheetsDatabase = useCallback(async () => {
-    if (!accessToken || !firebaseUser) return;
-    setSheetLoading(true);
-    try {
-      const db = await initOrFindDatabaseSheet(accessToken, firebaseUser.uid);
-      setSheetDb(db);
+      const db = await loadWorkspaceDb(firebaseUser.uid);
+      setWorkspaceDb(db);
       if (db.preferences.theme === 'dark' || db.preferences.theme === 'light') {
         setTheme(db.preferences.theme);
       }
@@ -321,620 +305,480 @@ export default function App() {
         setActiveView((prev) => (prev === 'privacy' || prev === 'terms' ? prev : preferred));
       }
     } catch (err: unknown) {
-      if (!handleSessionError(err)) {
-        showToast(
-          err instanceof Error ? err.message : 'Could not initialize Google Sheets database.',
-          'error'
-        );
-      }
+      showToast(
+        err instanceof Error ? err.message : 'Could not load workspace database.',
+        'error'
+      );
     } finally {
-      setSheetLoading(false);
+      setDbLoading(false);
     }
-  }, [accessToken, firebaseUser, handleSessionError, showToast]);
+  }, [firebaseUser, showToast]);
 
-  // Initial load once user + access token are ready
   useEffect(() => {
-    if (accessToken && firebaseUser) {
-      loadEmails('INBOX', '');
-      loadCounts();
-      initSheetsDatabase();
+    if (firebaseUser) {
+      void initWorkspaceDatabase();
     }
-  }, [accessToken, firebaseUser, loadEmails, loadCounts, initSheetsDatabase]);
+  }, [firebaseUser, initWorkspaceDatabase]);
 
-  // Live background Inbox polling every 30 seconds to catch newly arrived mail
-  useEffect(() => {
-    if (!accessToken || !firebaseUser) return;
-
-    const pollInbox = async () => {
-      try {
-        const res = await fetchMessages(accessToken, 'INBOX', '', '', 25);
-        setInboxMessages(res.messages);
-        if (activeFolder === 'INBOX' && !searchQuery.trim()) {
-          setEmails(res.messages);
-        }
-        const counts = await fetchFolderCounts(accessToken);
-        setFolderCounts(counts);
-      } catch (err: unknown) {
-        handleSessionError(err);
-      }
-    };
-
-    const timer = setInterval(pollInbox, 30000);
-    return () => clearInterval(timer);
-  }, [accessToken, firebaseUser, activeFolder, searchQuery, handleSessionError]);
-
-  // Auto-sync newly arrived Inbox emails into the client's personal Google Sheet when opted in
-  useEffect(() => {
-    if (!accessToken || !sheetDb || !sheetDb.preferences.autoSyncInbox || syncingInbox) return;
-    if (inboxMessages.length === 0) return;
-
-    const loggedIds = new Set(sheetDb.mailLogs.map((l) => l.messageId));
-    const hasUnsynced = inboxMessages.some((m) => !loggedIds.has(m.id));
-    if (!hasUnsynced) return;
-
-    let cancelled = false;
-    const runAutoSync = async () => {
-      setSyncingInbox(true);
-      try {
-        const { updatedLogs, newCount } = await syncIncomingInboxToSheet(
-          accessToken,
-          sheetDb.spreadsheetId,
-          sheetDb.mailLogs,
-          inboxMessages
-        );
-        if (!cancelled && newCount > 0) {
-          setSheetDb((prev) =>
-            prev
-              ? { ...prev, mailLogs: updatedLogs, lastSyncedAt: new Date().toISOString() }
-              : prev
-          );
-          showToast(`Auto-synced ${newCount} new inbox email(s) to your Google Sheet.`);
-        }
-      } catch (err: unknown) {
-        if (!cancelled) {
-          handleSessionError(err);
-        }
-      } finally {
-        if (!cancelled) {
-          setSyncingInbox(false);
-        }
-      }
-    };
-
-    runAutoSync();
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, sheetDb, inboxMessages, syncingInbox, handleSessionError, showToast]);
-
-  const handleSelectFolder = (folder: MailFolderId) => {
-    setActiveFolder(folder);
-    loadEmails(folder, searchQuery);
-  };
-
-  const handleMarkReadUnread = async (ids: string[], markRead: boolean) => {
-    if (!accessToken || ids.length === 0) return;
-    try {
-      await modifyMessageLabels(
-        accessToken,
-        ids,
-        markRead ? [] : ['UNREAD'],
-        markRead ? ['UNREAD'] : []
-      );
-      setEmails((prev) =>
-        prev.map((m) => (ids.includes(m.id) ? { ...m, isUnread: !markRead } : m))
-      );
-      loadCounts();
-    } catch (err: unknown) {
-      if (!handleSessionError(err)) {
-        showToast(err instanceof Error ? err.message : 'Failed to update read status.', 'error');
-      }
-    }
-  };
-
-  const handleToggleStar = async (email: EmailMessage) => {
-    if (!accessToken) return;
-    const nextStarred = !email.isStarred;
-    try {
-      await modifyMessageLabels(
-        accessToken,
-        [email.id],
-        nextStarred ? ['STARRED'] : [],
-        nextStarred ? [] : ['STARRED']
-      );
-      setEmails((prev) =>
-        prev.map((m) => (m.id === email.id ? { ...m, isStarred: nextStarred } : m))
-      );
-      loadCounts();
-    } catch (err: unknown) {
-      if (!handleSessionError(err)) {
-        showToast(err instanceof Error ? err.message : 'Failed to update star.', 'error');
-      }
-    }
-  };
-
-  // Explicit Confirmation Handlers for Mutating / Destructive Actions
-  const handleRequestArchive = (targets: EmailMessage[]) => {
-    if (!accessToken || targets.length === 0) return;
+  // Explicit Confirmation Handlers for Mutating / Destructive Operations
+  const handleRequestCreateFolder = (name: string, query: string, color: string) => {
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
-      title: `Archive ${targets.length} message(s)?`,
-      description:
-        'Archiving removes these messages from your Inbox while keeping them searchable in Archive.',
-      confirmLabel: 'Archive',
-      affectedItems: targets.map((t) => `${t.fromName}: ${t.subject}`),
+      title: `Create folder "${name}"?`,
+      description: `Add custom folder "${name}" to your private workspace.`,
+      confirmLabel: 'Create Folder',
       onConfirm: async () => {
         try {
-          await modifyMessageLabels(
-            accessToken,
-            targets.map((t) => t.id),
-            [],
-            ['INBOX']
-          );
-          const ids = new Set(targets.map((t) => t.id));
-          setEmails((prev) => prev.filter((m) => !ids.has(m.id)));
-          loadCounts();
-          showToast(`Archived ${targets.length} message(s).`);
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to archive.', 'error');
-          }
-        }
-      },
-    });
-  };
-
-  const handleRequestTrash = (targets: EmailMessage[]) => {
-    if (!accessToken || targets.length === 0) return;
-    setConfirmState({
-      isOpen: true,
-      title: `Move ${targets.length} message(s) to Trash?`,
-      description:
-        'This will move the selected email(s) to your Gmail Trash folder. You can restore them from Trash if needed.',
-      confirmLabel: 'Move to Trash',
-      destructive: true,
-      affectedItems: targets.map((t) => `${t.fromName}: ${t.subject}`),
-      onConfirm: async () => {
-        try {
-          await trashMessages(
-            accessToken,
-            targets.map((t) => t.id)
-          );
-          const ids = new Set(targets.map((t) => t.id));
-          setEmails((prev) => prev.filter((m) => !ids.has(m.id)));
-          loadCounts();
-          showToast(`Moved ${targets.length} message(s) to Trash.`);
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to trash messages.', 'error');
-          }
-        }
-      },
-    });
-  };
-
-  const handleRequestSendEmail = (draft: ComposeDraftInput) => {
-    if (!accessToken) return;
-    setConfirmState({
-      isOpen: true,
-      title: 'Send email from your account?',
-      description: `This will send your email directly via Gmail to ${draft.to}.`,
-      confirmLabel: 'Send Email',
-      affectedItems: [`To: ${draft.to}`, `Subject: ${draft.subject}`],
-      onConfirm: async () => {
-        try {
-          await sendEmail(accessToken, draft);
-          setComposeOpen(false);
-          showToast('Email sent successfully.');
-          if (activeFolder === 'SENT') {
-            loadEmails('SENT', searchQuery);
-          }
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to send email.', 'error');
-          }
-        }
-      },
-    });
-  };
-
-  const handleRequestSaveDraft = (draft: ComposeDraftInput) => {
-    if (!accessToken) return;
-    setConfirmState({
-      isOpen: true,
-      title: 'Save message as Gmail Draft?',
-      description: `Save "${draft.subject}" to your Gmail Drafts folder.`,
-      confirmLabel: 'Save Draft',
-      onConfirm: async () => {
-        try {
-          await saveDraft(accessToken, draft);
-          setComposeOpen(false);
-          loadCounts();
-          showToast('Draft saved to Gmail.');
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to save draft.', 'error');
-          }
-        }
-      },
-    });
-  };
-
-  const handleRequestSaveEmailToSheet = (email: EmailMessage) => {
-    if (!accessToken || !sheetDb) return;
-    setConfirmState({
-      isOpen: true,
-      title: 'Save email to Google Sheets?',
-      description: `Write this email's metadata and snippet into the Mail_Log tab of "${sheetDb.spreadsheetTitle}".`,
-      confirmLabel: 'Save to Sheet',
-      affectedItems: [`${email.fromName} — ${email.subject}`],
-      onConfirm: async () => {
-        try {
-          const entry = emailToSheetLog(email, String(activeFolder));
-          const updated = [
-            entry,
-            ...sheetDb.mailLogs.filter((l) => l.messageId !== email.id),
-          ];
-          await saveMailLogsToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) => (prev ? { ...prev, mailLogs: updated, lastSyncedAt: new Date().toISOString() } : prev));
-          showToast('Saved email record to Google Sheets.');
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to write to Google Sheet.', 'error');
-          }
-        }
-      },
-    });
-  };
-
-  const handleRequestSyncInbox = () => {
-    const targetList = inboxMessages.length > 0 ? inboxMessages : emails;
-    if (!accessToken || !sheetDb || targetList.length === 0) return;
-    setConfirmState({
-      isOpen: true,
-      title: `Sync ${targetList.length} inbox emails to your Google Sheet?`,
-      description: `This will update the Mail_Log tab of your personal spreadsheet "${sheetDb.spreadsheetTitle}" with incoming inbox messages.`,
-      confirmLabel: 'Sync to My Sheet',
-      affectedItems: targetList.slice(0, 5).map((e) => `${e.fromName}: ${e.subject}`),
-      onConfirm: async () => {
-        setSyncingInbox(true);
-        try {
-          const { updatedLogs, newCount } = await syncIncomingInboxToSheet(
-            accessToken,
-            sheetDb.spreadsheetId,
-            sheetDb.mailLogs,
-            targetList
-          );
-          setSheetDb((prev) =>
-            prev ? { ...prev, mailLogs: updatedLogs, lastSyncedAt: new Date().toISOString() } : prev
-          );
-          showToast(
-            newCount > 0
-              ? `Synced ${newCount} new inbox email(s) to your Google Sheet.`
-              : 'Your Google Sheet Mail_Log is already up to date.'
-          );
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to sync inbox.', 'error');
-          }
-        } finally {
-          setSyncingInbox(false);
-        }
-      },
-    });
-  };
-
-  const handleRequestToggleAutoSync = (enable: boolean) => {
-    if (!accessToken || !sheetDb) return;
-    const nextPrefs: UserPreferences = {
-      ...sheetDb.preferences,
-      autoSyncInbox: enable,
-    };
-    setConfirmState({
-      isOpen: true,
-      title: enable
-        ? 'Enable automatic Inbox sync to your Google Sheet?'
-        : 'Pause automatic Inbox sync?',
-      description: enable
-        ? `When enabled, newly arriving emails in ${firebaseUser?.email || 'your'} Inbox will automatically update the Mail_Log tab of your own Google Sheet "${sheetDb.spreadsheetTitle}".`
-        : `Stop automatic Inbox updates to "${sheetDb.spreadsheetTitle}". You can still sync manually anytime.`,
-      confirmLabel: enable ? 'Enable Auto-Sync' : 'Turn Off Auto-Sync',
-      onConfirm: async () => {
-        try {
-          await savePreferencesToSheet(accessToken, sheetDb.spreadsheetId, nextPrefs);
-          let nextLogs = sheetDb.mailLogs;
-          if (enable && inboxMessages.length > 0) {
-            const { updatedLogs } = await syncIncomingInboxToSheet(
-              accessToken,
-              sheetDb.spreadsheetId,
-              sheetDb.mailLogs,
-              inboxMessages
-            );
-            nextLogs = updatedLogs;
-          }
-          setSheetDb((prev) =>
+          const nextFolder = await createCustomFolderInDb(firebaseUser.uid, name, query, color);
+          setWorkspaceDb((prev) =>
             prev
               ? {
                   ...prev,
-                  preferences: nextPrefs,
-                  mailLogs: nextLogs,
+                  customFolders: [...prev.customFolders, nextFolder],
                   lastSyncedAt: new Date().toISOString(),
                 }
               : prev
           );
-          showToast(
-            enable
-              ? 'Auto-Sync enabled — incoming Inbox emails will update your Google Sheet.'
-              : 'Auto-Sync paused.'
-          );
-        } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to update Auto-Sync.', 'error');
-          }
-        }
-      },
-    });
-  };
-
-  const handleRequestCreateFolder = (name: string, query: string, color: string) => {
-    if (!accessToken || !sheetDb) return;
-    setConfirmState({
-      isOpen: true,
-      title: `Create folder "${name}" in Google Sheet?`,
-      description: `Add custom folder "${name}" (filter: ${query}) to your Custom_Folders tab in "${sheetDb.spreadsheetTitle}".`,
-      confirmLabel: 'Create Folder',
-      onConfirm: async () => {
-        try {
-          const nextFolder: CustomFolder = {
-            id: `fld_${Date.now()}`,
-            name,
-            color,
-            query,
-            createdAt: new Date().toISOString(),
-          };
-          const updated = [...sheetDb.customFolders, nextFolder];
-          await saveCustomFoldersToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, customFolders: updated, lastSyncedAt: new Date().toISOString() } : prev
-          );
           showToast(`Created folder "${name}".`);
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to create folder.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to create folder.', 'error');
         }
       },
     });
   };
 
   const handleRequestDeleteFolder = (folder: CustomFolder) => {
-    if (!accessToken || !sheetDb) return;
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
       title: `Delete folder "${folder.name}"?`,
-      description:
-        'This removes the custom folder definition from your Google Sheet (your underlying Gmail messages will not be deleted).',
+      description: 'This removes the custom folder from your private workspace.',
       confirmLabel: 'Delete Folder',
       destructive: true,
       onConfirm: async () => {
         try {
-          const updated = sheetDb.customFolders.filter((f) => f.id !== folder.id);
-          await saveCustomFoldersToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, customFolders: updated, lastSyncedAt: new Date().toISOString() } : prev
+          await deleteCustomFolderFromDb(firebaseUser.uid, folder.id);
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  customFolders: prev.customFolders.filter((f) => f.id !== folder.id),
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
           );
-          if (activeFolder === folder.id) {
-            handleSelectFolder('INBOX');
-          }
           showToast(`Removed folder "${folder.name}".`);
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to delete folder.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to delete folder.', 'error');
         }
       },
     });
   };
 
-  const handleRequestAddContact = (contact: Omit<SheetContact, 'id' | 'updatedAt'>) => {
-    if (!accessToken || !sheetDb) return;
+  const handleRequestAddContact = (contact: Omit<WorkspaceContact, 'id' | 'updatedAt'>) => {
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
-      title: `Save contact "${contact.name}" to Google Sheet?`,
-      description: `Append ${contact.name} (${contact.email}) to the Contacts tab of "${sheetDb.spreadsheetTitle}".`,
+      title: `Save contact "${contact.name}"?`,
+      description: `Save ${contact.name} (${contact.email}) to your Contacts.`,
       confirmLabel: 'Save Contact',
       onConfirm: async () => {
         try {
-          const entry: SheetContact = {
-            ...contact,
-            id: `cnt_${Date.now()}`,
-            updatedAt: new Date().toISOString(),
-          };
-          const updated = [entry, ...sheetDb.contacts];
-          await saveContactsToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, contacts: updated, lastSyncedAt: new Date().toISOString() } : prev
+          const entry = await addContactInDb(firebaseUser.uid, contact);
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  contacts: [entry, ...prev.contacts],
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
           );
           showToast(`Added ${contact.name} to Contacts.`);
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to add contact.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to add contact.', 'error');
         }
       },
     });
   };
 
-  const handleRequestDeleteContact = (contact: SheetContact) => {
-    if (!accessToken || !sheetDb) return;
+  const handleRequestDeleteContact = (contact: WorkspaceContact) => {
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
       title: `Delete contact "${contact.name}"?`,
-      description: `Remove ${contact.name} (${contact.email}) from your Google Sheet Contacts tab.`,
+      description: `Remove ${contact.name} (${contact.email}) from your Contacts.`,
       confirmLabel: 'Delete Contact',
       destructive: true,
       onConfirm: async () => {
         try {
-          const updated = sheetDb.contacts.filter((c) => c.id !== contact.id);
-          await saveContactsToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, contacts: updated, lastSyncedAt: new Date().toISOString() } : prev
+          await deleteContactFromDb(firebaseUser.uid, contact.id);
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  contacts: prev.contacts.filter((c) => c.id !== contact.id),
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
           );
           showToast(`Deleted contact ${contact.name}.`);
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to delete contact.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to delete contact.', 'error');
         }
       },
     });
   };
 
   const handleRequestAddNote = (title: string, content: string) => {
-    if (!accessToken || !sheetDb) return;
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
-      title: `Save note "${title}" to Google Sheet?`,
-      description: `Write this note into the Notes_Tasks tab of "${sheetDb.spreadsheetTitle}".`,
+      title: `Save note "${title}"?`,
+      description: 'Write this note into your private Notes & Tasks list.',
       confirmLabel: 'Save Note',
       onConfirm: async () => {
         try {
-          const entry: SheetNote = {
-            id: `note_${Date.now()}`,
-            title,
-            content,
-            status: 'Active',
-            updatedAt: new Date().toISOString(),
-          };
-          const updated = [entry, ...sheetDb.notes];
-          await saveNotesToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, notes: updated, lastSyncedAt: new Date().toISOString() } : prev
+          const entry = await addNoteInDb(firebaseUser.uid, title, content);
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  notes: [entry, ...prev.notes],
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
           );
-          showToast('Note saved to Google Sheets.');
+          showToast('Note saved.');
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to save note.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to save note.', 'error');
         }
       },
     });
   };
 
-  const handleRequestToggleNote = (note: SheetNote) => {
-    if (!accessToken || !sheetDb) return;
+  const handleRequestToggleNote = (note: WorkspaceNote) => {
+    if (!firebaseUser || !workspaceDb) return;
     const nextStatus: 'Active' | 'Done' = note.status === 'Done' ? 'Active' : 'Done';
     setConfirmState({
       isOpen: true,
       title: `Mark note as ${nextStatus}?`,
-      description: `Update "${note.title}" status to ${nextStatus} in your Google Sheet.`,
+      description: `Update "${note.title}" status to ${nextStatus}.`,
       confirmLabel: 'Update Note',
       onConfirm: async () => {
         try {
-          const updated = sheetDb.notes.map((n) =>
-            n.id === note.id ? { ...n, status: nextStatus, updatedAt: new Date().toISOString() } : n
+          const updatedStatus = await toggleNoteInDb(firebaseUser.uid, note);
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  notes: prev.notes.map((n) =>
+                    n.id === note.id
+                      ? { ...n, status: updatedStatus, updatedAt: new Date().toISOString() }
+                      : n
+                  ),
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
           );
-          await saveNotesToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, notes: updated, lastSyncedAt: new Date().toISOString() } : prev
-          );
-          showToast('Updated note in Google Sheets.');
+          showToast('Updated note.');
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to update note.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to update note.', 'error');
         }
       },
     });
   };
 
-  const handleRequestDeleteNote = (note: SheetNote) => {
-    if (!accessToken || !sheetDb) return;
+  const handleRequestDeleteNote = (note: WorkspaceNote) => {
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
       title: `Delete note "${note.title}"?`,
-      description: 'Remove this note permanently from your Notes_Tasks Google Sheet tab.',
+      description: 'Remove this note permanently from your Notes & Tasks.',
       confirmLabel: 'Delete Note',
       destructive: true,
       onConfirm: async () => {
         try {
-          const updated = sheetDb.notes.filter((n) => n.id !== note.id);
-          await saveNotesToSheet(accessToken, sheetDb.spreadsheetId, updated);
-          setSheetDb((prev) =>
-            prev ? { ...prev, notes: updated, lastSyncedAt: new Date().toISOString() } : prev
+          await deleteNoteFromDb(firebaseUser.uid, note.id);
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  notes: prev.notes.filter((n) => n.id !== note.id),
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
           );
-          showToast('Note deleted from Google Sheets.');
+          showToast('Note deleted.');
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to delete note.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to delete note.', 'error');
         }
       },
     });
   };
 
   const handleRequestSavePrefs = (prefs: UserPreferences) => {
-    if (!accessToken || !sheetDb) return;
+    if (!firebaseUser || !workspaceDb) return;
     setConfirmState({
       isOpen: true,
-      title: 'Save preferences to Google Sheet?',
-      description: `Update your Box Review preferences (density, theme, signature, default view) in "${sheetDb.spreadsheetTitle}".`,
+      title: 'Save workspace preferences?',
+      description:
+        'Update your Box Review preferences (density, theme, signature, default view).',
       confirmLabel: 'Save Preferences',
       onConfirm: async () => {
         try {
-          await savePreferencesToSheet(accessToken, sheetDb.spreadsheetId, prefs);
-          setTheme(prefs.theme);
-          setSheetDb((prev) =>
-            prev ? { ...prev, preferences: prefs, lastSyncedAt: new Date().toISOString() } : prev
+          const saved = await savePreferencesToDb(firebaseUser.uid, prefs);
+          setTheme(saved.theme);
+          setWorkspaceDb((prev) =>
+            prev
+              ? { ...prev, preferences: saved, lastSyncedAt: new Date().toISOString() }
+              : prev
           );
-          showToast('Preferences saved to Google Sheets.');
+          showToast('Preferences saved.');
         } catch (err: unknown) {
-          if (!handleSessionError(err)) {
-            showToast(err instanceof Error ? err.message : 'Failed to save preferences.', 'error');
-          }
+          showToast(err instanceof Error ? err.message : 'Failed to save preferences.', 'error');
         }
       },
     });
   };
 
-  const handleConnectCustomSheet = async (sheetIdOrUrl: string) => {
-    if (!accessToken || !firebaseUser) return;
-    setSheetLoading(true);
-    try {
-      const db = await connectCustomSpreadsheet(accessToken, firebaseUser.uid, sheetIdOrUrl);
-      setSheetDb(db);
-      showToast(`Connected to spreadsheet "${db.spreadsheetTitle}".`);
-    } catch (err: unknown) {
-      if (!handleSessionError(err)) {
-        showToast(
-          err instanceof Error ? err.message : 'Failed to connect spreadsheet.',
-          'error'
-        );
-      }
-    } finally {
-      setSheetLoading(false);
-    }
+  // Task & Wallet Explicit Confirmation Handlers
+  const handleRequestSubmitTask = (task: WebsiteTask, proofText: string) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: `Submit task "${task.title}"?`,
+      description: `Submit your completion proof for ${task.websiteUrl}. Once verified, ${formatMoney(task.fee)} will be added to your Wallet.`,
+      confirmLabel: `Submit (${formatMoney(task.fee)} Fee)`,
+      onConfirm: async () => {
+        try {
+          await submitWebsiteTask({
+            task,
+            uid: firebaseUser.uid,
+            userEmail: firebaseUser.email || '',
+            userName: firebaseUser.displayName || firebaseUser.email || 'User',
+            proofText,
+          });
+          await refreshTaskWalletState(firebaseUser);
+          showToast('Task submitted for verification.');
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to submit task.', 'error');
+        }
+      },
+    });
   };
 
-  const handleDownloadAttachment = async (messageId: string, att: EmailAttachment) => {
-    if (!accessToken) return;
-    try {
-      const url = await fetchAttachmentBlobUrl(accessToken, messageId, att.attachmentId, att.mimeType);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = att.filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch (err: unknown) {
-      if (!handleSessionError(err)) {
-        showToast(err instanceof Error ? err.message : 'Failed to download attachment.', 'error');
-      }
-    }
+  const handleRequestCreateTask = (payload: {
+    title: string;
+    websiteUrl: string;
+    category: string;
+    description: string;
+    fee: number;
+  }) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: `Publish website task "${payload.title}"?`,
+      description: `Website: ${payload.websiteUrl} · Task fee: ${formatMoney(payload.fee)}.`,
+      confirmLabel: 'Publish Task',
+      onConfirm: async () => {
+        try {
+          await createWebsiteTask({
+            ...payload,
+            createdBy: firebaseUser.uid,
+          });
+          await refreshTaskWalletState(firebaseUser);
+          showToast(`Published task "${payload.title}".`);
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to create task.', 'error');
+        }
+      },
+    });
   };
 
-  const isFullyAuthenticated = Boolean(firebaseUser && accessToken);
+  const handleRequestSeedTasks = () => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: 'Load starter website tasks?',
+      description: 'Adds 3 starter Box Review website audit tasks with task fees.',
+      confirmLabel: 'Load Starter Tasks',
+      onConfirm: async () => {
+        try {
+          const created = await seedStarterWebsiteTasks(firebaseUser.uid);
+          await refreshTaskWalletState(firebaseUser);
+          showToast(
+            created.length > 0
+              ? `Loaded ${created.length} starter website tasks.`
+              : 'Starter tasks are already present.'
+          );
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to load starter tasks.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestToggleTaskStatus = (task: WebsiteTask) => {
+    if (!firebaseUser) return;
+    const nextLabel = task.status === 'active' ? 'Pause' : 'Activate';
+    setConfirmState({
+      isOpen: true,
+      title: `${nextLabel} task "${task.title}"?`,
+      description:
+        task.status === 'active'
+          ? 'Paused tasks are hidden from users until reactivated.'
+          : 'Active tasks become visible to signed-in users.',
+      confirmLabel: `${nextLabel} Task`,
+      onConfirm: async () => {
+        try {
+          await toggleTaskStatus(task);
+          await refreshTaskWalletState(firebaseUser);
+          showToast(`Task ${nextLabel.toLowerCase()}d.`);
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to update task.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestDeleteTask = (task: WebsiteTask) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: `Delete task "${task.title}"?`,
+      description: 'Removes this website task from the active task catalog.',
+      confirmLabel: 'Delete Task',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await deleteWebsiteTask(task.id);
+          await refreshTaskWalletState(firebaseUser);
+          showToast(`Deleted task "${task.title}".`);
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to delete task.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestReviewSubmission = (
+    submission: TaskSubmission,
+    decision: 'approved' | 'rejected',
+    reviewNote: string
+  ) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title:
+        decision === 'approved'
+          ? `Approve & pay ${formatMoney(submission.fee)} to ${submission.userName}?`
+          : `Reject submission from ${submission.userName}?`,
+      description:
+        decision === 'approved'
+          ? `Credits ${formatMoney(submission.fee)} directly into ${submission.userEmail}'s Wallet.`
+          : `Marks submission as rejected without crediting the wallet.`,
+      confirmLabel: decision === 'approved' ? `Approve & Add ${formatMoney(submission.fee)}` : 'Reject',
+      destructive: decision === 'rejected',
+      onConfirm: async () => {
+        try {
+          await reviewTaskSubmission({ submission, decision, reviewNote });
+          await refreshTaskWalletState(firebaseUser);
+          showToast(
+            decision === 'approved'
+              ? `Approved & added ${formatMoney(submission.fee)} to wallet.`
+              : 'Submission rejected.'
+          );
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to review submission.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestWithdraw = (payload: {
+    amount: number;
+    method: WithdrawMethod;
+    accountDetails: string;
+  }) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: `Withdraw ${formatMoney(payload.amount)} via ${payload.method}?`,
+      description: `Funds will be held from your available balance and sent to ${payload.accountDetails} after review.`,
+      confirmLabel: `Confirm Withdraw (${formatMoney(payload.amount)})`,
+      onConfirm: async () => {
+        try {
+          await requestWithdrawal({
+            uid: firebaseUser.uid,
+            userEmail: firebaseUser.email || '',
+            userName: firebaseUser.displayName || firebaseUser.email || 'User',
+            amount: payload.amount,
+            method: payload.method,
+            accountDetails: payload.accountDetails,
+          });
+          await refreshTaskWalletState(firebaseUser);
+          showToast(`Withdraw request for ${formatMoney(payload.amount)} submitted.`);
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to submit withdrawal.', 'error');
+        }
+      },
+    });
+  };
+
+  const handleRequestProcessWithdrawal = (
+    request: WithdrawRequest,
+    decision: 'paid' | 'rejected',
+    adminNote: string
+  ) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title:
+        decision === 'paid'
+          ? `Mark ${formatMoney(request.amount)} withdrawal as Paid?`
+          : `Reject & refund ${formatMoney(request.amount)} to ${request.userName}?`,
+      description:
+        decision === 'paid'
+          ? `Confirm payout sent via ${request.method} (${request.accountDetails}).`
+          : `Returns ${formatMoney(request.amount)} back to ${request.userEmail}'s available wallet balance.`,
+      confirmLabel: decision === 'paid' ? 'Mark Paid' : 'Reject & Refund',
+      destructive: decision === 'rejected',
+      onConfirm: async () => {
+        try {
+          await processWithdrawalAdmin({ request, decision, adminNote });
+          await refreshTaskWalletState(firebaseUser);
+          showToast(
+            decision === 'paid'
+              ? `Marked ${formatMoney(request.amount)} payout as paid.`
+              : `Rejected withdrawal and refunded ${formatMoney(request.amount)}.`
+          );
+        } catch (err: unknown) {
+          showToast(err instanceof Error ? err.message : 'Failed to process withdrawal.', 'error');
+        }
+      },
+    });
+  };
+
+  const navItems = [
+    { id: 'portal' as const, label: 'Portal' },
+    { id: 'tasks' as const, label: 'Tasks' },
+    {
+      id: 'wallet' as const,
+      label: firebaseUser && wallet ? `Wallet (${formatMoney(wallet.balance)})` : 'Wallet',
+    },
+    { id: 'database' as const, label: 'Workspace' },
+    { id: 'contacts' as const, label: 'Contacts' },
+    ...(isOwnerAdmin(firebaseUser)
+      ? [
+          {
+            id: 'signins' as const,
+            label: signInSummary ? `Sign-Ins (${signInSummary.totalUsers})` : 'Sign-Ins',
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -943,7 +787,7 @@ export default function App() {
         {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
-          onClick={() => setActiveView(isFullyAuthenticated ? 'portal' : 'mail')}
+          onClick={() => setActiveView('portal')}
           className="inline-flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight text-[#6001D2] dark:text-purple-400 font-display whitespace-nowrap shrink-0"
         >
           <img
@@ -956,31 +800,13 @@ export default function App() {
 
         {/* Zone 2: Single-line Nav Links */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-semibold">
-          {(
-            [
-              { id: 'portal', label: 'Portal' },
-              { id: 'mail', label: 'Mail' },
-              { id: 'sheets', label: 'Sheets DB' },
-              { id: 'contacts', label: 'Contacts' },
-              ...(isOwnerAdmin(firebaseUser)
-                ? [
-                    {
-                      id: 'signins' as const,
-                      label: signInSummary ? `Sign-Ins (${signInSummary.totalUsers})` : 'Sign-Ins',
-                    },
-                  ]
-                : []),
-            ] as const
-          ).map((item) => {
+          {navItems.map((item) => {
             const active = activeView === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  if (!isFullyAuthenticated && item.id === 'portal') {
-                    setPreviewPortalMode(true);
-                  }
                   setActiveView(item.id);
                   if (item.id === 'signins') {
                     void refreshSignInAnalytics(firebaseUser);
@@ -1010,7 +836,7 @@ export default function App() {
             {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </button>
 
-          {isFullyAuthenticated && firebaseUser ? (
+          {firebaseUser ? (
             <div className="flex items-center gap-2.5">
               {firebaseUser.photoURL ? (
                 <img
@@ -1021,7 +847,7 @@ export default function App() {
                 />
               ) : (
                 <div className="h-8 w-8 rounded-full bg-[#6001D2] text-white flex items-center justify-center text-xs font-bold shrink-0">
-                  {(firebaseUser.displayName || firebaseUser.email || 'Y')[0].toUpperCase()}
+                  {(firebaseUser.displayName || firebaseUser.email || 'B')[0].toUpperCase()}
                 </div>
               )}
               <span className="hidden sm:inline text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-[140px] truncate">
@@ -1048,29 +874,11 @@ export default function App() {
 
       {/* Mobile Navigation Strip */}
       <div className="md:hidden flex items-center justify-around border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold overflow-x-auto">
-        {(
-          [
-            { id: 'portal', label: 'Portal' },
-            { id: 'mail', label: 'Mail' },
-            { id: 'sheets', label: 'Sheets DB' },
-            { id: 'contacts', label: 'Contacts' },
-            ...(isOwnerAdmin(firebaseUser)
-              ? [
-                  {
-                    id: 'signins' as const,
-                    label: signInSummary ? `Sign-Ins (${signInSummary.totalUsers})` : 'Sign-Ins',
-                  },
-                ]
-              : []),
-          ] as const
-        ).map((item) => (
+        {navItems.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => {
-              if (!isFullyAuthenticated && item.id === 'portal') {
-                setPreviewPortalMode(true);
-              }
               setActiveView(item.id);
               if (item.id === 'signins') {
                 void refreshSignInAnalytics(firebaseUser);
@@ -1095,8 +903,7 @@ export default function App() {
             if (typeof window !== 'undefined') {
               window.history.replaceState({}, '', '/');
             }
-            setActiveView(isFullyAuthenticated ? 'mail' : 'portal');
-            setPreviewPortalMode(true);
+            setActiveView('portal');
           }}
           onSwitchPage={(p) => {
             if (typeof window !== 'undefined') {
@@ -1109,71 +916,58 @@ export default function App() {
         <div className="flex-1 flex items-center justify-center p-10 text-sm text-slate-500">
           Initializing Box Review session...
         </div>
-      ) : !isFullyAuthenticated && (activeView !== 'portal' && !previewPortalMode) ? (
+      ) : !firebaseUser && activeView !== 'portal' ? (
         <AuthGate
           firebaseUser={firebaseUser}
           isSigningIn={isSigningIn}
           oneTapStatus={oneTapStatus}
           authError={authError}
           onGoogleSignIn={handleGoogleSignIn}
-          onSwitchAccount={handleLogout}
-          onBrowsePortal={() => {
-            setPreviewPortalMode(true);
-            setActiveView('portal');
-          }}
+          onBrowsePortal={() => setActiveView('portal')}
           onOpenLegal={openLegalPage}
         />
       ) : activeView === 'portal' ? (
         <PortalHome
-          isAuthenticated={isFullyAuthenticated}
+          isAuthenticated={Boolean(firebaseUser)}
           userName={firebaseUser?.displayName || firebaseUser?.email || 'Guest'}
-          emails={emails}
-          folderCounts={folderCounts}
-          onOpenMail={() => {
-            setPreviewPortalMode(false);
-            setActiveView('mail');
-          }}
-          onSearchMail={(q) => {
-            setSearchQuery(q);
-            setActiveView('mail');
-            loadEmails(activeFolder, q);
-          }}
+          workspaceDb={workspaceDb}
+          walletBalance={wallet?.balance ?? 0}
+          activeTasksCount={tasks.filter((t) => t.status === 'active').length}
+          onOpenTasks={() => setActiveView('tasks')}
+          onOpenWallet={() => setActiveView('wallet')}
+          onOpenWorkspace={(tab) => setActiveView(tab === 'contacts' ? 'contacts' : 'database')}
           onSignIn={handleGoogleSignIn}
           onOpenLegal={openLegalPage}
         />
-      ) : activeView === 'sheets' || activeView === 'contacts' ? (
-        <SheetsDbView
-          key={activeView}
-          sheetDb={sheetDb}
-          loading={sheetLoading}
-          emails={emails}
-          initialTab={activeView === 'contacts' ? 'contacts' : 'mail_log'}
-          onRefresh={() => {
-            if (accessToken && sheetDb) {
-              setSheetLoading(true);
-              loadDatabaseState(accessToken, sheetDb.spreadsheetId)
-                .then((db) => setSheetDb(db))
-                .catch((err) => {
-                  if (!handleSessionError(err)) {
-                    showToast('Failed to reload Google Sheet.', 'error');
-                  }
-                })
-                .finally(() => setSheetLoading(false));
-            }
-          }}
-          onConnectSheet={handleConnectCustomSheet}
-          onRequestSyncInbox={handleRequestSyncInbox}
-          onRequestAddContact={handleRequestAddContact}
-          onRequestDeleteContact={handleRequestDeleteContact}
-          onRequestAddNote={handleRequestAddNote}
-          onRequestToggleNote={handleRequestToggleNote}
-          onRequestDeleteNote={handleRequestDeleteNote}
-          onRequestDeleteFolder={handleRequestDeleteFolder}
-          onRequestSavePrefs={handleRequestSavePrefs}
-          onComposeTo={(email) => {
-            setComposeInitial({ to: email });
-            setComposeOpen(true);
-          }}
+      ) : activeView === 'tasks' ? (
+        <TasksView
+          isAdmin={isOwnerAdmin(firebaseUser)}
+          loading={taskWalletLoading}
+          tasks={tasks}
+          mySubmissions={mySubmissions}
+          adminSubmissions={adminSubmissions}
+          walletBalance={wallet?.balance ?? 0}
+          onRefresh={() => void refreshTaskWalletState(firebaseUser)}
+          onOpenWallet={() => setActiveView('wallet')}
+          onRequestSubmitTask={handleRequestSubmitTask}
+          onRequestCreateTask={handleRequestCreateTask}
+          onRequestSeedTasks={handleRequestSeedTasks}
+          onRequestToggleTaskStatus={handleRequestToggleTaskStatus}
+          onRequestDeleteTask={handleRequestDeleteTask}
+          onRequestReviewSubmission={handleRequestReviewSubmission}
+        />
+      ) : activeView === 'wallet' ? (
+        <WalletView
+          isAdmin={isOwnerAdmin(firebaseUser)}
+          loading={taskWalletLoading}
+          wallet={wallet}
+          myWithdrawals={myWithdrawals}
+          adminWithdrawals={adminWithdrawals}
+          transactions={walletTransactions}
+          onRefresh={() => void refreshTaskWalletState(firebaseUser)}
+          onOpenTasks={() => setActiveView('tasks')}
+          onRequestWithdraw={handleRequestWithdraw}
+          onRequestProcessWithdrawal={handleRequestProcessWithdrawal}
         />
       ) : activeView === 'signins' ? (
         <SignInAnalyticsView
@@ -1185,63 +979,35 @@ export default function App() {
           onRefresh={() => void refreshSignInAnalytics(firebaseUser)}
         />
       ) : (
-        <MailWorkspace
-          emails={emails}
-          loading={mailLoading}
-          loadingMore={mailLoadingMore}
-          hasMore={Boolean(nextPageToken)}
-          error={mailError}
-          activeFolder={activeFolder}
-          searchQuery={searchQuery}
-          folderCounts={folderCounts}
-          sheetDb={sheetDb}
-          onSelectFolder={handleSelectFolder}
-          onSearchChange={setSearchQuery}
-          onSearchSubmit={() => loadEmails(activeFolder, searchQuery)}
+        <WorkspaceDbView
+          key={activeView}
+          workspaceDb={workspaceDb}
+          loading={dbLoading}
+          initialTab={activeView === 'contacts' ? 'contacts' : 'notes'}
           onRefresh={() => {
-            loadEmails(activeFolder, searchQuery);
-            loadCounts();
-          }}
-          onLoadMore={() => {
-            if (nextPageToken) {
-              loadEmails(activeFolder, searchQuery, nextPageToken, true);
+            if (firebaseUser) {
+              setDbLoading(true);
+              loadWorkspaceDb(firebaseUser.uid)
+                .then((db) => setWorkspaceDb(db))
+                .catch((err) => {
+                  showToast(
+                    err instanceof Error ? err.message : 'Failed to reload workspace database.',
+                    'error'
+                  );
+                })
+                .finally(() => setDbLoading(false));
             }
           }}
-          onCompose={(initial) => {
-            setComposeInitial(initial);
-            setComposeOpen(true);
-          }}
-          onMarkReadUnread={handleMarkReadUnread}
-          onToggleStar={handleToggleStar}
-          onRequestArchive={handleRequestArchive}
-          onRequestTrash={handleRequestTrash}
-          onRequestSaveEmailToSheet={handleRequestSaveEmailToSheet}
+          onRequestAddContact={handleRequestAddContact}
+          onRequestDeleteContact={handleRequestDeleteContact}
+          onRequestAddNote={handleRequestAddNote}
+          onRequestToggleNote={handleRequestToggleNote}
+          onRequestDeleteNote={handleRequestDeleteNote}
           onRequestCreateFolder={handleRequestCreateFolder}
-          onRequestQuickNote={handleRequestAddNote}
-          onDownloadAttachment={handleDownloadAttachment}
-          onOpenSheetsDb={() => setActiveView('sheets')}
-          autoSyncEnabled={Boolean(sheetDb?.preferences.autoSyncInbox)}
-          syncingInbox={syncingInbox}
-          unsyncedInboxCount={(() => {
-            if (!sheetDb) return 0;
-            const logged = new Set(sheetDb.mailLogs.map((l) => l.messageId));
-            return inboxMessages.filter((m) => !logged.has(m.id)).length;
-          })()}
-          onRequestToggleAutoSync={handleRequestToggleAutoSync}
-          onRequestSyncInboxNow={handleRequestSyncInbox}
+          onRequestDeleteFolder={handleRequestDeleteFolder}
+          onRequestSavePrefs={handleRequestSavePrefs}
         />
       )}
-
-      {/* Compose Email Modal */}
-      <ComposeModal
-        isOpen={composeOpen}
-        initialValues={composeInitial}
-        signature={sheetDb?.preferences.signature || 'Sent from Box Review Mail'}
-        contacts={sheetDb?.contacts || []}
-        onClose={() => setComposeOpen(false)}
-        onRequestSend={handleRequestSendEmail}
-        onRequestSaveDraft={handleRequestSaveDraft}
-      />
 
       {/* Mandatory Explicit Confirmation Dialog */}
       <ConfirmDialog

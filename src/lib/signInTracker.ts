@@ -200,7 +200,7 @@ export async function fetchOwnerSignInAnalytics(): Promise<SignInAnalyticsSummar
     const q = query(
       collection(db, profilesPath),
       orderBy('lastSignInAt', 'desc'),
-      limit(100)
+      limit(500)
     );
     const snap = await getDocs(q);
     profiles = snap.docs.map((docSnap) => {
@@ -224,7 +224,7 @@ export async function fetchOwnerSignInAnalytics(): Promise<SignInAnalyticsSummar
     const eq = query(
       collection(db, eventsPath),
       orderBy('signedInAt', 'desc'),
-      limit(40)
+      limit(100)
     );
     const eSnap = await getDocs(eq);
     recentEvents = eSnap.docs.map((docSnap) => {

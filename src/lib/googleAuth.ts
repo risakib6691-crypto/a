@@ -10,12 +10,6 @@ import {
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-export const WORKSPACE_SCOPES = [
-  'https://www.googleapis.com/auth/gmail.modify',
-  'https://www.googleapis.com/auth/spreadsheets',
-  'https://www.googleapis.com/auth/drive.file',
-];
-
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
@@ -34,23 +28,11 @@ void testFirestoreConnection();
 
 const createGoogleProvider = (loginHint?: string | null) => {
   const provider = new GoogleAuthProvider();
-  for (const scope of WORKSPACE_SCOPES) {
-    provider.addScope(scope);
-  }
-  const params: Record<string, string> = {
-    prompt: 'consent',
-    include_granted_scopes: 'true',
-  };
   if (loginHint) {
-    params.login_hint = loginHint;
+    provider.setCustomParameters({ login_hint: loginHint });
   }
-  provider.setCustomParameters(params);
   return provider;
 };
-
-// Strictly in-memory OAuth access token caching (never persisted to localStorage/sessionStorage)
-let isSigningIn = false;
-let cachedAccessToken: string | null = null;
 
 declare global {
   interface Window {
@@ -78,41 +60,22 @@ declare global {
 }
 
 export const initAuth = (
-  onAuthSuccess: (user: User, token: string) => void,
-  onNeedsToken: (user: User) => void,
+  onSignedIn: (user: User) => void,
   onSignedOut: () => void
 ) => {
   return onAuthStateChanged(auth, (user: User | null) => {
     if (user) {
-      if (cachedAccessToken) {
-        onAuthSuccess(user, cachedAccessToken);
-      } else if (!isSigningIn) {
-        cachedAccessToken = null;
-        onNeedsToken(user);
-      }
+      onSignedIn(user);
     } else {
-      cachedAccessToken = null;
       onSignedOut();
     }
   });
 };
 
-export const googleSignIn = async (
-  loginHint?: string | null
-): Promise<{ user: User; accessToken: string }> => {
-  try {
-    isSigningIn = true;
-    const provider = createGoogleProvider(loginHint);
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Could not obtain Google Workspace access token. Please try again.');
-    }
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken };
-  } finally {
-    isSigningIn = false;
-  }
+export const googleSignIn = async (loginHint?: string | null): Promise<User> => {
+  const provider = createGoogleProvider(loginHint);
+  const result = await signInWithPopup(auth, provider);
+  return result.user;
 };
 
 function isFedCmAllowedInDocument(): boolean {
@@ -200,16 +163,7 @@ export const initGoogleOneTap = (
   tryInit();
 };
 
-export const getAccessToken = (): string | null => {
-  return cachedAccessToken;
-};
-
-export const clearAccessToken = (): void => {
-  cachedAccessToken = null;
-};
-
 export const logout = async (): Promise<void> => {
-  cachedAccessToken = null;
   try {
     window.google?.accounts?.id?.disableAutoSelect();
   } catch {

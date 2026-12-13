@@ -1,52 +1,12 @@
-export type AppView = 'mail' | 'portal' | 'sheets' | 'contacts' | 'signins' | 'privacy' | 'terms';
-
-export type MailFolderId =
-  | 'INBOX'
-  | 'UNREAD'
-  | 'STARRED'
-  | 'SENT'
-  | 'DRAFTS'
-  | 'ARCHIVE'
-  | 'TRASH'
-  | 'ATTACHMENTS'
-  | string; // Supports custom Google Sheet folder IDs
-
-export interface EmailAttachment {
-  filename: string;
-  mimeType: string;
-  size: number;
-  attachmentId: string;
-}
-
-export interface EmailMessage {
-  id: string;
-  threadId: string;
-  labelIds: string[];
-  snippet: string;
-  from: string;
-  fromName: string;
-  fromEmail: string;
-  to: string;
-  cc: string;
-  subject: string;
-  date: string;
-  timestamp: number;
-  isUnread: boolean;
-  isStarred: boolean;
-  hasAttachment: boolean;
-  htmlBody?: string;
-  textBody?: string;
-  attachments?: EmailAttachment[];
-  messageIdHeader?: string;
-}
-
-export interface FolderCounts {
-  inboxUnread: number;
-  inboxTotal: number;
-  starred: number;
-  drafts: number;
-  trash: number;
-}
+export type AppView =
+  | 'portal'
+  | 'tasks'
+  | 'wallet'
+  | 'database'
+  | 'contacts'
+  | 'signins'
+  | 'privacy'
+  | 'terms';
 
 export interface CustomFolder {
   id: string;
@@ -56,7 +16,7 @@ export interface CustomFolder {
   createdAt: string;
 }
 
-export interface SheetMailLog {
+export interface MailLogEntry {
   messageId: string;
   threadId: string;
   from: string;
@@ -69,7 +29,7 @@ export interface SheetMailLog {
   syncedAt: string;
 }
 
-export interface SheetContact {
+export interface WorkspaceContact {
   id: string;
   name: string;
   email: string;
@@ -79,7 +39,7 @@ export interface SheetContact {
   updatedAt: string;
 }
 
-export interface SheetNote {
+export interface WorkspaceNote {
   id: string;
   title: string;
   content: string;
@@ -90,19 +50,16 @@ export interface SheetNote {
 export interface UserPreferences {
   density: 'comfortable' | 'compact';
   signature: string;
-  defaultView: AppView;
+  defaultView: 'portal' | 'tasks' | 'wallet' | 'database' | 'contacts';
   theme: 'light' | 'dark';
   autoSyncInbox: boolean;
 }
 
-export interface SheetDatabaseState {
-  spreadsheetId: string;
-  spreadsheetTitle: string;
-  spreadsheetUrl: string;
-  mailLogs: SheetMailLog[];
+export interface WorkspaceDatabaseState {
+  mailLogs: MailLogEntry[];
   customFolders: CustomFolder[];
-  contacts: SheetContact[];
-  notes: SheetNote[];
+  contacts: WorkspaceContact[];
+  notes: WorkspaceNote[];
   preferences: UserPreferences;
   lastSyncedAt: string;
 }
@@ -156,3 +113,66 @@ export interface SignInAnalyticsSummary {
   recentEvents: UserSignInEvent[];
 }
 
+export interface WebsiteTask {
+  id: string;
+  title: string;
+  websiteUrl: string;
+  category: string;
+  description: string;
+  fee: number;
+  status: 'active' | 'paused';
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface TaskSubmission {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  websiteUrl: string;
+  fee: number;
+  uid: string;
+  userEmail: string;
+  userName: string;
+  proofText: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewNote: string;
+  submittedAt: string;
+  reviewedAt: string | null;
+}
+
+export interface WalletAccount {
+  uid: string;
+  balance: number;
+  totalEarned: number;
+  pendingWithdraw: number;
+  totalWithdrawn: number;
+  lastWithdrawRequestId?: string;
+  updatedAt: string;
+}
+
+export type WithdrawMethod = 'bKash' | 'Nagad' | 'Rocket' | 'PayPal' | 'Bank Transfer';
+
+export interface WithdrawRequest {
+  id: string;
+  uid: string;
+  userEmail: string;
+  userName: string;
+  amount: number;
+  method: WithdrawMethod;
+  accountDetails: string;
+  status: 'pending' | 'paid' | 'rejected';
+  adminNote: string;
+  requestedAt: string;
+  processedAt: string | null;
+}
+
+export interface WalletTransaction {
+  id: string;
+  uid: string;
+  type: 'task_reward' | 'withdraw_request' | 'withdraw_paid' | 'withdraw_refund';
+  amount: number;
+  description: string;
+  referenceId: string;
+  createdAt: string;
+}

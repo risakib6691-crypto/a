@@ -75,7 +75,7 @@
     },
     "AdminDoc": {
       "title": "Admin Record",
-      "description": "Server-managed allowlist document granting read access to site sign-in analytics.",
+      "description": "Server-managed allowlist document granting admin privileges.",
       "type": "object",
       "properties": {
         "uid": {
@@ -89,6 +89,535 @@
         }
       },
       "required": ["uid", "email"]
+    },
+    "UserWorkspaceDoc": {
+      "title": "User Workspace Root",
+      "description": "Root workspace anchor document for an authenticated user's folders, contacts, notes, and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "initialized": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "initialized", "updatedAt"]
+    },
+    "MailLogRecord": {
+      "title": "Saved Log Record",
+      "description": "Archived log metadata stored in the user's Firestore workspace.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "messageId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "threadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "from": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "starred": {
+          "type": "string",
+          "enum": ["Yes", "No"],
+          "maxLength": 8
+        },
+        "snippet": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "messageId",
+        "threadId",
+        "from",
+        "to",
+        "subject",
+        "folder",
+        "starred",
+        "snippet",
+        "notes",
+        "syncedAt"
+      ]
+    },
+    "CustomFolderRecord": {
+      "title": "Custom Folder",
+      "description": "User-defined custom folder saved in Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "id", "name", "color", "query", "createdAt"]
+    },
+    "ContactRecord": {
+      "title": "Workspace Contact",
+      "description": "Personal address book contact stored in the user's Firestore workspace.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "id", "name", "email", "company", "phone", "notes", "updatedAt"]
+    },
+    "NoteRecord": {
+      "title": "Workspace Note",
+      "description": "Personal note or task stored in the user's Firestore workspace.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Done"],
+          "maxLength": 16
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "id", "title", "content", "status", "updatedAt"]
+    },
+    "UserPreferencesDoc": {
+      "title": "User Preferences",
+      "description": "User workspace preferences stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "density": {
+          "type": "string",
+          "enum": ["comfortable", "compact"],
+          "maxLength": 24
+        },
+        "signature": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "defaultView": {
+          "type": "string",
+          "enum": ["mail", "portal", "database", "contacts", "tasks", "wallet"],
+          "maxLength": 24
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "maxLength": 16
+        },
+        "autoSyncInbox": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "density",
+        "signature",
+        "defaultView",
+        "theme",
+        "autoSyncInbox",
+        "updatedAt"
+      ]
+    },
+    "WebsiteTask": {
+      "title": "Website Task",
+      "description": "Website visit/review task published by admin with a reward fee credited to user wallets upon verification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "websiteUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "fee": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"],
+          "maxLength": 16
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "websiteUrl",
+        "category",
+        "description",
+        "fee",
+        "status",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "TaskSubmission": {
+      "title": "Task Submission",
+      "description": "User submission of a completed website task awaiting verification or credited to wallet.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "fee": {
+          "type": "number"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "proofText": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "maxLength": 16
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "taskId",
+        "taskTitle",
+        "websiteUrl",
+        "fee",
+        "uid",
+        "userEmail",
+        "userName",
+        "proofText",
+        "status",
+        "reviewNote",
+        "submittedAt"
+      ]
+    },
+    "WalletAccount": {
+      "title": "User Wallet Account",
+      "description": "Tracks a user's earned task balance, pending withdrawals, and total withdrawn amount.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "balance": {
+          "type": "number"
+        },
+        "totalEarned": {
+          "type": "number"
+        },
+        "pendingWithdraw": {
+          "type": "number"
+        },
+        "totalWithdrawn": {
+          "type": "number"
+        },
+        "lastWithdrawRequestId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "balance",
+        "totalEarned",
+        "pendingWithdraw",
+        "totalWithdrawn",
+        "updatedAt"
+      ]
+    },
+    "WithdrawRequest": {
+      "title": "Withdrawal Request",
+      "description": "User payout request backed by held balance in their wallet.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["bKash", "Nagad", "Rocket", "PayPal", "Bank Transfer"],
+          "maxLength": 32
+        },
+        "accountDetails": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "paid", "rejected"],
+          "maxLength": 16
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "processedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "userEmail",
+        "userName",
+        "amount",
+        "method",
+        "accountDetails",
+        "status",
+        "adminNote",
+        "requestedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "Wallet Transaction",
+      "description": "Ledger entry for task rewards, withdrawal requests, and payout settlements.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["task_reward", "withdraw_request", "withdraw_paid", "withdraw_refund"],
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "referenceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "type", "amount", "description", "referenceId", "createdAt"]
     }
   },
   "firestore": {
@@ -103,6 +632,50 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminDoc" },
       "description": "Admin role documents readable only by the matching admin user."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceDoc" },
+      "description": "Root workspace document owned exclusively by the matching authenticated user."
+    },
+    "/users/{userId}/mailLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MailLogRecord" },
+      "description": "Archived log metadata owned exclusively by the matching user."
+    },
+    "/users/{userId}/customFolders/{folderId}": {
+      "schema": { "$ref": "#/entities/CustomFolderRecord" },
+      "description": "Custom folders owned exclusively by the matching user."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ContactRecord" },
+      "description": "Personal address book contacts owned exclusively by the matching user."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteRecord" },
+      "description": "Personal notes and tasks owned exclusively by the matching user."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferencesDoc" },
+      "description": "User workspace preferences owned exclusively by the matching user."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WebsiteTask" },
+      "description": "Website tasks created by admin; active tasks readable by verified users."
+    },
+    "/taskSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/TaskSubmission" },
+      "description": "Per-task user submissions; users create pending submissions and admin approves/rejects."
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/WalletAccount" },
+      "description": "User wallet balance and withdrawal summary; credits controlled by admin, withdrawal holds enforced atomically."
+    },
+    "/withdrawRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/WithdrawRequest" },
+      "description": "Withdrawal payout requests; created atomically with wallet hold, processed by admin."
+    },
+    "/walletTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable wallet transaction ledger entries."
     }
   }
 }

@@ -80,22 +80,10 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                 </h2>
                 <ul className="list-disc pl-5 space-y-1.5">
                   <li>
-                    <strong>Basic Google Account Profile:</strong> Your display name, email
-                    address, and profile picture URL from Google Sign-In or Google One Tap to
-                    identify your session.
-                  </li>
-                  <li>
-                    <strong>Gmail API (<code>gmail.modify</code>):</strong> Used solely to display
-                    your Inbox, Starred, Sent, Drafts, Archive, and Trash inside Box Review Mail,
-                    search your emails, compose/send emails, save drafts, and update message labels
-                    at your direction.
-                  </li>
-                  <li>
-                    <strong>Google Sheets &amp; Drive API (<code>spreadsheets</code>,{' '}
-                    <code>drive.file</code>):</strong> Used solely to create and manage your own
-                    personal spreadsheet (<code>BoxReview_Master_Database</code>) or a spreadsheet
-                    you choose to link for your custom folders, contacts, notes, mail logs, and
-                    preferences.
+                    <strong>Basic Google Account Profile (<code>openid</code>, <code>email</code>,{' '}
+                    <code>profile</code>):</strong> Your display name, email address, and profile
+                    picture URL from Google Sign-In or Google One Tap to authenticate and
+                    personalize your session.
                   </li>
                 </ul>
               </section>
@@ -105,11 +93,10 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                   2. How Your Data Is Used &amp; Stored
                 </h2>
                 <p>
-                  Your OAuth access token is held strictly in browser memory during your active
-                  session and is cleared when you sign out. Emails remain in your Gmail account and
-                  are fetched directly from your browser session. Your synced logs, contacts, notes,
-                  and preferences are saved inside your own Google Drive spreadsheet under your full
-                  control.
+                  Box Review does not request access to your Gmail, Google Drive, or other sensitive
+                  Google Workspace data. Your notes, contacts, custom folders, preferences, website
+                  task submissions, wallet balances, and payout withdrawal requests are stored in
+                  Firebase Cloud Firestore under strict owner and administrative verification rules.
                 </p>
                 <p>
                   Basic authentication timestamps and sign-in counts are recorded in Firebase
@@ -124,18 +111,18 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                 </h2>
                 <p>
                   Box Review never sells, rents, or transfers your Google user data to third
-                  parties, advertisers, or data brokers, and never uses Gmail or Google Sheets data
-                  for advertising or training generalized AI/ML models.
+                  parties, advertisers, or data brokers, and never uses your profile or workspace
+                  data for advertising or training generalized AI/ML models.
                 </p>
               </section>
 
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  4. Google API Services User Data Policy (Limited Use)
+                  4. Google API Services User Data Policy
                 </h2>
                 <p>
-                  Box Review&apos;s use and transfer to any other app of information received from
-                  Google APIs adheres to the{' '}
+                  Box Review&apos;s use of basic profile information received from Google Sign-In
+                  adheres to the{' '}
                   <a
                     href="https://developers.google.com/terms/api-services-user-data-policy"
                     target="_blank"
@@ -144,8 +131,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                   >
                     Google API Services User Data Policy
                   </a>
-                  , including the Limited Use requirements. Every mutating email or spreadsheet
-                  action requires explicit user confirmation.
+                  . Every mutating workspace database action requires explicit user confirmation.
                 </p>
               </section>
 
@@ -154,11 +140,11 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                   5. Revoking Access, Data Deletion &amp; Contact
                 </h2>
                 <p>
-                  You can revoke Box Review&apos;s access anytime at{' '}
-                  <code>myaccount.google.com/permissions</code>, delete your{' '}
-                  <code>BoxReview_Master_Database</code> sheet in Google Drive, or email{' '}
+                  You can revoke Box Review&apos;s sign-in access anytime at{' '}
+                  <code>myaccount.google.com/permissions</code>, delete your custom folders,
+                  contacts, or notes directly inside Box Review, or email{' '}
                   <strong>sakibtc85@gmail.com</strong> to request deletion of your authentication
-                  record from Firestore (processed within 7 days).
+                  and workspace records from Firestore (processed within 7 days).
                 </p>
               </section>
             </>
@@ -193,9 +179,9 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                 </h2>
                 <p>
                   You may only connect Google accounts that you own or are explicitly authorized to
-                  access. You remain solely responsible for all emails sent, drafted, archived, or
-                  deleted and all records stored in your connected Google Sheets spreadsheet. You
-                  agree not to use Box Review for spam, phishing, or unlawful activity.
+                  access. You remain solely responsible for all contacts, notes, and records saved
+                  inside your private workspace database. You agree not to use Box Review for spam,
+                  phishing, or unlawful activity.
                 </p>
               </section>
 
@@ -204,8 +190,8 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                   3. Service Availability
                 </h2>
                 <p>
-                  Box Review depends on Google Workspace APIs and Firebase services and is provided
-                  on an &quot;as-is&quot; and &quot;as-available&quot; basis without warranties of
+                  Box Review depends on Google Sign-In and Firebase services and is provided on an
+                  &quot;as-is&quot; and &quot;as-available&quot; basis without warranties of
                   uninterrupted availability.
                 </p>
               </section>

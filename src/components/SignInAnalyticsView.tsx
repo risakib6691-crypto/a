@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, Clock, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
+import { Activity, Clock, Download, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
 import { SignInAnalyticsSummary, UserSignInProfile } from '../types';
 
 interface SignInAnalyticsViewProps {
@@ -22,6 +22,12 @@ function formatDateTime(ms: number | null): string {
   });
 }
 
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export const SignInAnalyticsView: React.FC<SignInAnalyticsViewProps> = ({
   isAdmin,
   loading,
@@ -42,6 +48,29 @@ export const SignInAnalyticsView: React.FC<SignInAnalyticsViewProps> = ({
         p.email.toLowerCase().includes(q)
     );
   }, [summary, search]);
+
+  const handleExportCsv = () => {
+    if (!summary || filteredProfiles.length === 0) return;
+    const headers = ['UID', 'Name', 'Email', 'Sign-In Count', 'First Sign-In', 'Latest Sign-In'];
+    const rows = filteredProfiles.map((p) => [
+      escapeCsvCell(p.uid),
+      escapeCsvCell(p.displayName),
+      escapeCsvCell(p.email),
+      escapeCsvCell(p.signInCount),
+      escapeCsvCell(p.firstSignInAt ? new Date(p.firstSignInAt).toISOString() : ''),
+      escapeCsvCell(p.lastSignInAt ? new Date(p.lastSignInAt).toISOString() : ''),
+    ]);
+    const csv = [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `box-review-signins-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
 
   if (!isAdmin) {
     return (
@@ -94,15 +123,26 @@ export const SignInAnalyticsView: React.FC<SignInAnalyticsViewProps> = ({
               Google Sign-In or Google One Tap.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold disabled:opacity-60 whitespace-nowrap shrink-0"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Count
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={!summary || filteredProfiles.length === 0}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white text-xs font-semibold disabled:opacity-60 whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh Count
+            </button>
+          </div>
         </div>
 
         {error && (
