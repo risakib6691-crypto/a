@@ -12,7 +12,8 @@ import { AuthExpiredError } from './gmailService';
 const SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 
-export const DEFAULT_DB_TITLE = 'Yahoo_Master_Database';
+export const DEFAULT_DB_TITLE = 'BoxReview_Master_Database';
+const LEGACY_DB_TITLE = 'Yahoo_Master_Database';
 
 const TAB_NAMES = {
   MAIL_LOG: 'Mail_Log',
@@ -43,7 +44,7 @@ const HEADERS: Record<string, string[]> = {
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   density: 'comfortable',
-  signature: 'Sent from Yahoo! Mail',
+  signature: 'Sent from Box Review Mail',
   defaultView: 'mail',
   theme: 'light',
   autoSyncInbox: true,
@@ -86,12 +87,15 @@ export function extractSpreadsheetId(input: string): string {
 }
 
 function sheetIdStorageKey(uid: string) {
-  return `yahoo_master_sheet_id_${uid}`;
+  return `box_review_master_sheet_id_${uid}`;
 }
 
 export function getSavedSheetId(uid: string): string | null {
   try {
-    return localStorage.getItem(sheetIdStorageKey(uid));
+    return (
+      localStorage.getItem(sheetIdStorageKey(uid)) ||
+      localStorage.getItem(`yahoo_master_sheet_id_${uid}`)
+    );
   } catch {
     return null;
   }
@@ -194,7 +198,7 @@ export async function createYahooDatabaseSpreadsheet(
           values: [
             [
               'note_welcome',
-              'Welcome to Yahoo! Mail Sheet DB',
+              'Welcome to Box Review Sheet DB',
               'Your custom folders, contacts, notes, and logged emails are saved directly in this Google Sheet.',
               'Active',
               now,
@@ -238,7 +242,7 @@ export async function initOrFindDatabaseSheet(
   if (!meta) {
     // Search app-created spreadsheets in user's Google Drive
     const query = encodeURIComponent(
-      `name='${DEFAULT_DB_TITLE}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`
+      `(name='${DEFAULT_DB_TITLE}' or name='${LEGACY_DB_TITLE}') and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`
     );
     const driveRes = await googleFetch<{
       files?: Array<{ id: string; name: string }>;

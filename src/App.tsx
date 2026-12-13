@@ -238,7 +238,7 @@ export default function App() {
       setPreviewPortalMode(false);
       await recordUserSignIn(res.user, 'google_popup', true);
       await refreshSignInAnalytics(res.user);
-      showToast(`Welcome to Yahoo! Mail, ${res.user.displayName || res.user.email}`);
+      showToast(`Welcome to Box Review, ${res.user.displayName || res.user.email}`);
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.';
@@ -878,7 +878,7 @@ export default function App() {
     setConfirmState({
       isOpen: true,
       title: 'Save preferences to Google Sheet?',
-      description: `Update your Yahoo! Mail preferences (density, theme, signature, default view) in "${sheetDb.spreadsheetTitle}".`,
+      description: `Update your Box Review preferences (density, theme, signature, default view) in "${sheetDb.spreadsheetTitle}".`,
       confirmLabel: 'Save Preferences',
       onConfirm: async () => {
         try {
@@ -946,7 +946,7 @@ export default function App() {
           onClick={() => setActiveView(isFullyAuthenticated ? 'portal' : 'mail')}
           className="text-2xl font-extrabold tracking-tight text-[#6001D2] dark:text-purple-400 font-display whitespace-nowrap shrink-0"
         >
-          yahoo!
+          Box Review
         </button>
 
         {/* Zone 2: Single-line Nav Links */}
@@ -1102,7 +1102,7 @@ export default function App() {
         />
       ) : !authResolved ? (
         <div className="flex-1 flex items-center justify-center p-10 text-sm text-slate-500">
-          Initializing Yahoo! session...
+          Initializing Box Review session...
         </div>
       ) : !isFullyAuthenticated && (activeView !== 'portal' && !previewPortalMode) ? (
         <AuthGate
@@ -1231,7 +1231,7 @@ export default function App() {
       <ComposeModal
         isOpen={composeOpen}
         initialValues={composeInitial}
-        signature={sheetDb?.preferences.signature || 'Sent from Yahoo! Mail'}
+        signature={sheetDb?.preferences.signature || 'Sent from Box Review Mail'}
         contacts={sheetDb?.contacts || []}
         onClose={() => setComposeOpen(false)}
         onRequestSend={handleRequestSendEmail}

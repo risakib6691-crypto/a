@@ -77,7 +77,7 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
   const [prefsDraft, setPrefsDraft] = useState<UserPreferences>(
     sheetDb?.preferences || {
       density: 'comfortable',
-      signature: 'Sent from Yahoo! Mail',
+      signature: 'Sent from Box Review Mail',
       defaultView: 'mail',
       theme: 'light',
       autoSyncInbox: true,
@@ -98,7 +98,7 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
           Setting up your personal Google Sheets database...
         </div>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Checking Google Drive for Yahoo_Master_Database or creating a fresh spreadsheet.
+          Checking Google Drive for BoxReview_Master_Database or creating a fresh spreadsheet.
         </p>
       </div>
     );
@@ -271,7 +271,7 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                     Mail_Log Tab
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Emails you saved or synced from Yahoo! Mail into your Google Sheet.
+                    Emails you saved or synced from Box Review Mail into your Google Sheet.
                   </p>
                 </div>
               </div>
@@ -574,8 +574,8 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                   }
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
                 >
-                  <option value="light">Classic Yahoo! Light</option>
-                  <option value="dark">Yahoo! Dark Mode</option>
+                  <option value="light">Classic Box Review Light</option>
+                  <option value="dark">Box Review Dark Mode</option>
                 </select>
               </div>
 
@@ -593,8 +593,8 @@ export const SheetsDbView: React.FC<SheetsDbViewProps> = ({
                   }
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
                 >
-                  <option value="mail">Yahoo! Mail Inbox</option>
-                  <option value="portal">Yahoo! Portal Home</option>
+                  <option value="mail">Box Review Mail Inbox</option>
+                  <option value="portal">Box Review Portal Home</option>
                   <option value="sheets">Google Sheets Database</option>
                 </select>
               </div>

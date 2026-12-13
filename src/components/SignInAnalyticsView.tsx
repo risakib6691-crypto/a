@@ -90,7 +90,7 @@ export const SignInAnalyticsView: React.FC<SignInAnalyticsViewProps> = ({
               Website Sign-In Analytics
             </h1>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Live count of everyone who has signed into your Yahoo! Mail &amp; Portal website using
+              Live count of everyone who has signed into your Box Review website using
               Google Sign-In or Google One Tap.
             </p>
           </div>

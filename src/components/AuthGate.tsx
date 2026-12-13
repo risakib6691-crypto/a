@@ -27,12 +27,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   return (
     <div className="min-h-[calc(100vh-65px)] flex items-center justify-center px-4 py-10 bg-[#F6F8FA] dark:bg-slate-950">
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-        {/* Left Yahoo! Feature Story */}
+        {/* Left Box Review Feature Story */}
         <div className="lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-[#6001D2] via-[#5300B8] to-[#3B0084] text-white">
           <div>
-            <div className="text-3xl font-extrabold tracking-tight font-display">yahoo!</div>
+            <div className="text-3xl font-extrabold tracking-tight font-display">Box Review</div>
             <h1 className="mt-6 text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-balance">
-              Your Yahoo! Mail &amp; Portal, powered directly by your Google account.
+              Your Box Review Mail &amp; Portal, powered directly by your Google account.
             </h1>
             <p className="mt-4 text-sm sm:text-base text-purple-100 leading-relaxed max-w-xl">
               Anyone can sign in seamlessly with Google One Tap or Google Sign-In. Read, organize,
@@ -46,16 +46,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               <Mail className="h-5 w-5 text-purple-200" />
               <div className="mt-2 text-sm font-semibold">Full In-App Gmail</div>
               <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Inbox, Starred, Sent, Drafts, Archive, Search, and Compose inside a classic Yahoo!
-                Mail 3-pane interface.
+                Inbox, Starred, Sent, Drafts, Archive, Search, and Compose inside a clean Box Review
+                3-pane mail interface.
               </p>
             </div>
             <div className="rounded-xl bg-white/10 p-4 border border-white/15">
               <Database className="h-5 w-5 text-purple-200" />
               <div className="mt-2 text-sm font-semibold">Google Sheets Database</div>
               <p className="mt-1 text-xs text-purple-100/90 leading-relaxed">
-                Auto-creates a personal Yahoo_Master_Database spreadsheet in your Drive, or link any
-                shared Sheet ID.
+                Auto-creates a personal BoxReview_Master_Database spreadsheet in your Drive, or link
+                any shared Sheet ID.
               </p>
             </div>
             <div className="rounded-xl bg-white/10 p-4 border border-white/15">
@@ -76,18 +76,18 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           </div>
         </div>
 
-        {/* Right Yahoo! Sign-In / Google One Tap Card */}
+        {/* Right Box Review Sign-In / Google One Tap Card */}
         <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-center bg-white dark:bg-slate-900">
           <div className="text-xs font-semibold text-[#6001D2] dark:text-purple-300">
-            Yahoo! Account Access
+            Box Review Account Access
           </div>
           <h2 className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            {firebaseUser ? 'Complete Gmail & Sheets Access' : 'Sign in to Yahoo!'}
+            {firebaseUser ? 'Complete Gmail & Sheets Access' : 'Sign in to Box Review'}
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {firebaseUser
               ? `Signed in via Google One Tap as ${firebaseUser.displayName || firebaseUser.email}. Grant permission to load your inbox and Google Sheets database right here.`
-              : 'Use Google One Tap or sign in below to access your Yahoo! Mail inbox and Google Sheets database.'}
+              : 'Use Google One Tap or sign in below to access your Box Review Mail inbox and Google Sheets database.'}
           </p>
 
           {firebaseUser && (
@@ -152,7 +152,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               onClick={onBrowsePortal}
               className="w-full rounded-lg px-4 py-2.5 text-xs font-medium text-[#6001D2] dark:text-purple-300 hover:bg-[#6001D2]/5 dark:hover:bg-purple-950/40 transition-colors"
             >
-              Browse Yahoo! News &amp; Finance Portal first
+              Browse Box Review News &amp; Finance Portal first
             </button>
           </div>
 
@@ -171,7 +171,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             </div>
             <div className="pt-2 flex items-center gap-3 text-xs">
               <a
-                href="/?page=privacy"
+                href="/privacy.html"
                 onClick={(e) => {
                   e.preventDefault();
                   onOpenLegal('privacy');
@@ -184,7 +184,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 ·
               </span>
               <a
-                href="/?page=terms"
+                href="/terms.html"
                 onClick={(e) => {
                   e.preventDefault();
                   onOpenLegal('terms');

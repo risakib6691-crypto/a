@@ -30,7 +30,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
     title: 'Next-generation enterprise cloud campuses shift toward modular low-carbon architecture',
     summary:
       'Major technology hubs across North America and Asia are redesigning glass workspaces with integrated solar louvers and adaptive daylighting, cutting cooling demand by 38% across peak summer quarters.',
-    source: 'Yahoo Tech',
+    source: 'Box Review Tech',
     publishedAt: '28m ago',
     readTime: '4 min read',
     imageUrl: '/src/assets/images/yahoo_hero_tech_1797185281225.jpg',
@@ -42,7 +42,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
     title: 'Global equity indices steady as institutional desks rebalance Q4 industrial allocations',
     summary:
       'Banking and infrastructure shares led early morning turnover across London and New York trading floors while treasury yields held within a tight six-basis-point band.',
-    source: 'Yahoo Finance',
+    source: 'Box Review Finance',
     publishedAt: '1h ago',
     readTime: '3 min read',
     imageUrl: '/src/assets/images/yahoo_news_finance_1797185281064.jpg',
@@ -53,7 +53,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
     title: 'Clean propulsion lab unveils compact high-efficiency turbine stage for regional aviation',
     summary:
       'Bench tests demonstrated a 19% reduction in specific fuel burn using precision ceramic-matrix shrouds and closed-loop thermal recovery sensors.',
-    source: 'Yahoo Science',
+    source: 'Box Review Science',
     publishedAt: '2h ago',
     readTime: '5 min read',
     imageUrl: '/src/assets/images/yahoo_news_science_1797185281358.jpg',
@@ -64,7 +64,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
     title: 'Why structured inbox triage and calm morning desk rituals boost deep work output',
     summary:
       'Productivity researchers found that batching email review into two focused windows and keeping a single daily task log reduces context switching by nearly half.',
-    source: 'Yahoo Life',
+    source: 'Box Review Life',
     publishedAt: '3h ago',
     readTime: '3 min read',
     imageUrl: '/src/assets/images/yahoo_news_lifestyle_1797185281020.jpg',
@@ -75,7 +75,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
     title: 'Small business software adoption accelerates around spreadsheet-backed operations',
     summary:
       'Teams increasingly prefer transparent spreadsheet databases paired with unified messaging so non-technical operators can audit every customer record.',
-    source: 'Yahoo Finance',
+    source: 'Box Review Finance',
     publishedAt: '4h ago',
     readTime: '4 min read',
   },
@@ -85,7 +85,7 @@ const PORTAL_ARTICLES: PortalArticle[] = [
     title: 'Zero-redirect authentication streamlines multi-account webmail workflows',
     summary:
       'Modern browser sign-in prompts allow users to authenticate seamlessly without jumping across multiple tabs, preserving context and lowering friction.',
-    source: 'Yahoo Tech',
+    source: 'Box Review Tech',
     publishedAt: '5h ago',
     readTime: '3 min read',
   },
@@ -176,7 +176,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-[#F6F8FA] dark:bg-slate-950">
-      {/* Yahoo! Search & Markets Band */}
+      {/* Box Review Search & Markets Band */}
       <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
           <form onSubmit={handlePortalSearch} className="flex-1 max-w-2xl flex items-center gap-2">
@@ -188,8 +188,8 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={
                   isAuthenticated
-                    ? 'Search your Yahoo! Mail inbox or filter news stories...'
-                    : 'Filter Yahoo! News & Finance headlines...'
+                    ? 'Search your Box Review Mail inbox or filter news stories...'
+                    : 'Filter Box Review News & Finance headlines...'
                 }
                 className="w-full h-11 pl-10 pr-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-[#6001D2] focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition-colors"
               />
@@ -234,7 +234,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
         </div>
       </div>
 
-      {/* Main Yahoo! Portal Grid */}
+      {/* Main Box Review Portal Grid */}
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-6">
         {/* Category Filter Bar */}
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
@@ -346,14 +346,14 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
             </div>
           </div>
 
-          {/* Right 4 Columns: Yahoo! Mail Widget & Trending */}
+          {/* Right 4 Columns: Box Review Mail Widget & Trending */}
           <aside className="lg:col-span-4 space-y-6">
             {/* Mail Preview Widget */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
               <div className="bg-[#6001D2] px-5 py-3.5 flex items-center justify-between text-white">
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4" />
-                  <span className="text-sm font-bold">Yahoo! Mail</span>
+                  <span className="text-sm font-bold">Box Review Mail</span>
                 </div>
                 {isAuthenticated && (
                   <span className="text-xs font-mono tabular-nums bg-white/15 px-2 py-0.5 rounded">
@@ -417,13 +417,13 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
                     className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#6001D2] hover:bg-[#4E01AA] text-white py-2.5 px-4 text-xs font-semibold transition-colors"
                   >
                     <Inbox className="h-4 w-4" />
-                    Go to Full Yahoo! Mail
+                    Go to Full Box Review Mail
                   </button>
                 </div>
               ) : (
                 <div className="p-5">
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    Read your Gmail right inside Yahoo! Mail
+                    Read your Gmail right inside Box Review Mail
                   </p>
                   <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     Sign in with Google One Tap or the button below. Your mail, custom folders, and
@@ -509,7 +509,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
                 {activeArticle.summary}
               </p>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Reporting across Yahoo! editorial desks tracks how teams and households adopt
+                Reporting across Box Review editorial desks tracks how teams and households adopt
                 real-time communication, financial clarity, and structured cloud workspaces without
                 adding operational complexity.
               </p>
@@ -522,11 +522,11 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
       <footer className="mt-10 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <div>
-            Yahoo! Mail &amp; Portal · <span className="font-medium text-slate-700 dark:text-slate-300">asmedia.cyou</span>
+            Box Review · <span className="font-medium text-slate-700 dark:text-slate-300">asmedia.cyou</span>
           </div>
           <div className="flex items-center gap-3">
             <a
-              href="/?page=privacy"
+              href="/privacy.html"
               onClick={(e) => {
                 e.preventDefault();
                 onOpenLegal('privacy');
@@ -537,7 +537,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
             </a>
             <span aria-hidden="true">·</span>
             <a
-              href="/?page=terms"
+              href="/terms.html"
               onClick={(e) => {
                 e.preventDefault();
                 onOpenLegal('terms');

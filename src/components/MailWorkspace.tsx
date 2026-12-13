@@ -249,7 +249,7 @@ export const MailWorkspace: React.FC<MailWorkspaceProps> = ({
 
   return (
     <div className="h-[calc(100vh-64px)] flex bg-white dark:bg-slate-950 overflow-hidden">
-      {/* Left Yahoo! Folder Sidebar */}
+      {/* Left Box Review Folder Sidebar */}
       <aside className="w-[232px] shrink-0 border-r border-slate-200 dark:border-slate-800 bg-[#F6F8FA] dark:bg-slate-900 flex flex-col">
         <div className="p-3.5">
           <button
@@ -438,7 +438,7 @@ export const MailWorkspace: React.FC<MailWorkspaceProps> = ({
             )}
           </form>
 
-          {/* Yahoo Mail Toolbar */}
+          {/* Box Review Mail Toolbar */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <button
@@ -884,13 +884,13 @@ export const MailWorkspace: React.FC<MailWorkspaceProps> = ({
               Select an email to read
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-xs">
-              Your Gmail messages open right here inside Yahoo! Mail—never leaving the page.
+              Your Gmail messages open right here inside Box Review Mail—never leaving the page.
             </p>
           </div>
         )}
       </main>
 
-      {/* Yahoo! Mail Signature Right Mini Utility Rail */}
+      {/* Box Review Mail Right Mini Utility Rail */}
       <aside className="hidden xl:flex border-l border-slate-200 dark:border-slate-800 bg-[#F6F8FA] dark:bg-slate-900">
         {utilityPanel !== 'none' && (
           <div className="w-[270px] border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex flex-col">

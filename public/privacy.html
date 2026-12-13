@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — Box Review</title>
+    <meta
+      name="description"
+      content="Privacy Policy for Box Review (asmedia.cyou), detailing Google user data access, Gmail and Google Sheets usage, security, retention, and Google API Limited Use compliance."
+    />
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f6f8fa;
+        color: #1e293b;
+        line-height: 1.65;
+      }
+      .wrap {
+        max-width: 820px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 36px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #e2e8f0;
+        margin-bottom: 24px;
+      }
+      .brand {
+        font-size: 22px;
+        font-weight: 800;
+        color: #6001d2;
+        text-decoration: none;
+      }
+      .nav a {
+        color: #6001d2;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        margin-left: 16px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        color: #0f172a;
+      }
+      .meta {
+        font-size: 13px;
+        color: #64748b;
+        margin-bottom: 24px;
+      }
+      h2 {
+        margin-top: 26px;
+        margin-bottom: 8px;
+        font-size: 18px;
+        color: #0f172a;
+      }
+      p,
+      li {
+        font-size: 15px;
+        color: #334155;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <article class="card">
+        <div class="top">
+          <a class="brand" href="/">Box Review</a>
+          <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/privacy.html">Privacy Policy</a>
+            <a href="/terms.html">Terms of Service</a>
+          </nav>
+        </div>
+
+        <h1>Privacy Policy</h1>
+        <p class="meta">
+          Application Name: <strong>Box Review</strong> · Website:
+          <strong>https://asmedia.cyou</strong> · Effective Date: December 13, 2026
+        </p>
+
+        <p>
+          Box Review ("we", "our", or "the Application") respects your privacy and is committed to
+          protecting your personal information. This Privacy Policy explains what Google user data
+          Box Review accesses, why it is requested, how it is used and stored, and how you can
+          control or delete your data.
+        </p>
+
+        <h2>1. Google User Data We Access</h2>
+        <p>
+          When you sign into Box Review using Google Sign-In or Google One Tap, you grant explicit
+          permission for the Application to access only the following Google account information and
+          API scopes:
+        </p>
+        <ul>
+          <li>
+            <strong>Basic Google Account Profile:</strong> Your display name, email address, and
+            profile picture URL used to identify your session inside Box Review.
+          </li>
+          <li>
+            <strong>Gmail API (<code>https://www.googleapis.com/auth/gmail.modify</code>):</strong>
+            Used exclusively to display your Inbox, Starred, Sent, Drafts, Archive, and Trash
+            messages inside the Box Review Mail interface, search your mailbox, compose/send emails,
+            save drafts, and update read/starred/folder labels at your request.
+          </li>
+          <li>
+            <strong>Google Sheets API (<code>https://www.googleapis.com/auth/spreadsheets</code>)
+            &amp; Google Drive File Scope (<code>https://www.googleapis.com/auth/drive.file</code>):</strong>
+            Used exclusively to create and manage your own personal spreadsheet titled
+            <code>BoxReview_Master_Database</code> (or a spreadsheet you explicitly link) in your
+            Google Drive for storing your custom mail folders, contacts, notes/tasks, synced mail
+            logs, and app preferences.
+          </li>
+        </ul>
+
+        <h2>2. How We Use Your Data</h2>
+        <ul>
+          <li>To authenticate you securely into your own Box Review workspace.</li>
+          <li>To render, search, organize, and send your emails directly inside the webmail client.</li>
+          <li>
+            To synchronize your incoming Inbox metadata, contacts, notes, custom folders, and
+            preferences to your own personal Google Sheet in your Google Drive.
+          </li>
+          <li>
+            To record basic sign-in timestamps and session counts in Firebase Authentication and
+            Cloud Firestore so account sign-in reliability and site sign-in metrics can be maintained.
+          </li>
+        </ul>
+
+        <h2>3. Data Storage, Security &amp; Retention</h2>
+        <p>
+          Box Review is designed with user-controlled storage and strict security boundaries:
+        </p>
+        <ul>
+          <li>
+            <strong>In-Memory OAuth Tokens:</strong> Your Google OAuth access token is kept strictly
+            in browser memory for your active session and is never stored in cookies or permanent
+            local browser storage; it is cleared immediately when you sign out.
+          </li>
+          <li>
+            <strong>Client-Side Email &amp; Spreadsheet Ownership:</strong> Your emails remain in
+            your Google Account (Gmail), and your synced database spreadsheet
+            (<code>BoxReview_Master_Database</code>) remains inside your own Google Drive under your
+            full ownership and control.
+          </li>
+          <li>
+            <strong>Authentication Records:</strong> Basic sign-in metadata (name, email, sign-in
+            method, and timestamps) is stored securely in Google Cloud Firestore with strict access
+            rules limiting profile reads to the signed-in user and site administration.
+          </li>
+          <li>
+            <strong>Explicit User Confirmation:</strong> Every mutating action (sending email, saving
+            drafts, archiving, trashing, or writing manual records to Google Sheets) prompts you
+            for explicit confirmation before execution.
+          </li>
+        </ul>
+
+        <h2>4. Data Sharing, Third Parties &amp; AI Models</h2>
+        <p>
+          Box Review does <strong>not</strong> sell, rent, lease, or trade your Google user data or
+          email contents to any third party, advertiser, or data broker. We do <strong>not</strong>
+          use Gmail messages or Google Sheets data for targeted advertising, marketing profiling,
+          or training generalized artificial intelligence or machine learning models.
+        </p>
+
+        <h2>5. Google API Services User Data Policy (Limited Use)</h2>
+        <p>
+          Box Review&apos;s use and transfer to any other app of information received from Google APIs
+          adheres to the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">
+            Google API Services User Data Policy
+          </a>, including the Limited Use requirements. Access to Gmail, Google Sheets, and Google
+          Drive data is strictly limited to providing and improving user-facing Box Review webmail
+          and personal spreadsheet organization features initiated by the user.
+        </p>
+
+        <h2>6. Data Deletion &amp; Revoking Access</h2>
+        <p>You remain in full control of your data at all times:</p>
+        <ul>
+          <li>
+            <strong>Revoke OAuth Access:</strong> Remove Box Review&apos;s access anytime from your
+            Google Account Permissions page at
+            <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">
+              https://myaccount.google.com/permissions
+            </a>.
+          </li>
+          <li>
+            <strong>Delete Spreadsheet Data:</strong> Delete or modify your
+            <code>BoxReview_Master_Database</code> spreadsheet directly in Google Drive at any time.
+          </li>
+          <li>
+            <strong>Request Account Record Deletion:</strong> Email
+            <strong>sakibtc85@gmail.com</strong> to request deletion of your sign-in history record
+            from Firebase Authentication and Cloud Firestore. Requests are processed within 7 days.
+          </li>
+        </ul>
+
+        <h2>7. Contact Information</h2>
+        <p>
+          If you have any questions, security concerns, or data deletion requests regarding Box
+          Review, please contact: <strong>sakibtc85@gmail.com</strong>.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>
