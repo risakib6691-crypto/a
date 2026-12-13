@@ -1,0 +1,6 @@
+{
+  "name": "Yahoo! Mail & Portal",
+  "description": "Yahoo-inspired unified webmail and news portal powered by Google One Tap authentication, live Gmail integration, and a personal Google Sheets database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

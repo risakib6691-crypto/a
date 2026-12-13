@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "SignInProfile": {
+      "title": "Sign-In Profile",
+      "description": "Tracks an authenticated user's first and latest sign-in timestamps and total session count.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "signInCount": {
+          "type": "integer"
+        },
+        "firstSignInAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSignInAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "signInCount",
+        "firstSignInAt",
+        "lastSignInAt"
+      ]
+    },
+    "SignInEvent": {
+      "title": "Sign-In Event",
+      "description": "Immutable audit record of an individual Google sign-in event on the website.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "authMethod": {
+          "type": "string",
+          "enum": ["google_popup", "google_one_tap"],
+          "maxLength": 32
+        },
+        "signedInAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "authMethod", "signedInAt"]
+    },
+    "AdminDoc": {
+      "title": "Admin Record",
+      "description": "Server-managed allowlist document granting read access to site sign-in analytics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/signInProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/SignInProfile" },
+      "description": "Per-user sign-in profile and session count; PII restricted to the owning user and verified site admin."
+    },
+    "/signInEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SignInEvent" },
+      "description": "Append-only sign-in event log; users can create and read their own events, and verified site admin can list all events."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Admin role documents readable only by the matching admin user."
+    }
+  }
+}
