@@ -20,6 +20,7 @@ interface PortalHomeProps {
   onOpenMail: (emailId?: string) => void;
   onSearchMail: (query: string) => void;
   onSignIn: () => void;
+  onOpenLegal: (page: 'privacy' | 'terms') => void;
 }
 
 const PORTAL_ARTICLES: PortalArticle[] = [
@@ -145,6 +146,7 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
   onOpenMail,
   onSearchMail,
   onSignIn,
+  onOpenLegal,
 }) => {
   const [searchInput, setSearchInput] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -515,6 +517,38 @@ export const PortalHome: React.FC<PortalHomeProps> = ({
           </div>
         </div>
       )}
+
+      {/* Portal Footer with Public Legal Links */}
+      <footer className="mt-10 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div>
+            Yahoo! Mail &amp; Portal · <span className="font-medium text-slate-700 dark:text-slate-300">asmedia.cyou</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <a
+              href="/?page=privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenLegal('privacy');
+              }}
+              className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+            >
+              Privacy Policy
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/?page=terms"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenLegal('terms');
+              }}
+              className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+            >
+              Terms of Service
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };

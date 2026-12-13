@@ -11,6 +11,7 @@ interface AuthGateProps {
   onGoogleSignIn: () => void;
   onSwitchAccount: () => void;
   onBrowsePortal: () => void;
+  onOpenLegal: (page: 'privacy' | 'terms') => void;
 }
 
 export const AuthGate: React.FC<AuthGateProps> = ({
@@ -21,6 +22,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   onGoogleSignIn,
   onSwitchAccount,
   onBrowsePortal,
+  onOpenLegal,
 }) => {
   return (
     <div className="min-h-[calc(100vh-65px)] flex items-center justify-center px-4 py-10 bg-[#F6F8FA] dark:bg-slate-950">
@@ -166,6 +168,31 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             <div>
               Permissions requested: Read/send your mail in-app, auto-sync incoming Inbox emails to
               your personal Google Sheet, and manage your folders, contacts &amp; notes.
+            </div>
+            <div className="pt-2 flex items-center gap-3 text-xs">
+              <a
+                href="/?page=privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenLegal('privacy');
+                }}
+                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+              >
+                Privacy Policy
+              </a>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                ·
+              </span>
+              <a
+                href="/?page=terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenLegal('terms');
+                }}
+                className="font-medium text-[#6001D2] dark:text-purple-300 hover:underline"
+              >
+                Terms of Service
+              </a>
             </div>
           </div>
         </div>

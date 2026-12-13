@@ -1,4 +1,4 @@
-export type AppView = 'mail' | 'portal' | 'sheets' | 'contacts' | 'signins';
+export type AppView = 'mail' | 'portal' | 'sheets' | 'contacts' | 'signins' | 'privacy' | 'terms';
 
 export type MailFolderId =
   | 'INBOX'

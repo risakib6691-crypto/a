@@ -5,6 +5,7 @@ import { AuthGate } from './components/AuthGate';
 import { ComposeDraftInput, ComposeModal } from './components/ComposeModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { LegalPagesView } from './components/LegalPagesView';
 import { MailWorkspace } from './components/MailWorkspace';
 import { PortalHome } from './components/PortalHome';
 import { SheetsDbView } from './components/SheetsDbView';
@@ -89,7 +90,16 @@ export default function App() {
   );
   const [previewPortalMode, setPreviewPortalMode] = useState(false);
 
-  const [activeView, setActiveView] = useState<AppView>('mail');
+  const [activeView, setActiveView] = useState<AppView>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const page = params.get('page');
+      const path = window.location.pathname.toLowerCase();
+      if (page === 'privacy' || path === '/privacy') return 'privacy';
+      if (page === 'terms' || path === '/terms') return 'terms';
+    }
+    return 'mail';
+  });
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -132,6 +142,13 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  const openLegalPage = useCallback((page: 'privacy' | 'terms') => {
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', `/?page=${page}`);
+    }
+    setActiveView(page);
+  }, []);
 
   const handleSessionError = useCallback(
     (err: unknown) => {
@@ -300,7 +317,8 @@ export default function App() {
         setTheme(db.preferences.theme);
       }
       if (db.preferences.defaultView) {
-        setActiveView(db.preferences.defaultView);
+        const preferred = db.preferences.defaultView;
+        setActiveView((prev) => (prev === 'privacy' || prev === 'terms' ? prev : preferred));
       }
     } catch (err: unknown) {
       if (!handleSessionError(err)) {
@@ -1065,7 +1083,24 @@ export default function App() {
       </div>
 
       {/* Main Content */}
-      {!authResolved ? (
+      {activeView === 'privacy' || activeView === 'terms' ? (
+        <LegalPagesView
+          page={activeView}
+          onBack={() => {
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', '/');
+            }
+            setActiveView(isFullyAuthenticated ? 'mail' : 'portal');
+            setPreviewPortalMode(true);
+          }}
+          onSwitchPage={(p) => {
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', `/?page=${p}`);
+            }
+            setActiveView(p);
+          }}
+        />
+      ) : !authResolved ? (
         <div className="flex-1 flex items-center justify-center p-10 text-sm text-slate-500">
           Initializing Yahoo! session...
         </div>
@@ -1081,6 +1116,7 @@ export default function App() {
             setPreviewPortalMode(true);
             setActiveView('portal');
           }}
+          onOpenLegal={openLegalPage}
         />
       ) : activeView === 'portal' ? (
         <PortalHome
@@ -1098,6 +1134,7 @@ export default function App() {
             loadEmails(activeFolder, q);
           }}
           onSignIn={handleGoogleSignIn}
+          onOpenLegal={openLegalPage}
         />
       ) : activeView === 'sheets' || activeView === 'contacts' ? (
         <SheetsDbView
