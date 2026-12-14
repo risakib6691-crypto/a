@@ -8,6 +8,7 @@ interface AuthGateProps {
   isSigningIn: boolean;
   oneTapStatus: 'idle' | 'ready' | 'dismissed' | 'unavailable';
   authError: string | null;
+  pendingRefCode?: string;
   onGoogleSignIn: () => void;
   onOpenLegal: (page: 'privacy' | 'terms') => void;
 }
@@ -17,6 +18,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   isSigningIn,
   oneTapStatus,
   authError,
+  pendingRefCode,
   onGoogleSignIn,
   onOpenLegal,
 }) => {
@@ -120,6 +122,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 </div>
               </div>
               <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+            </div>
+          )}
+
+          {pendingRefCode && (
+            <div className="mt-4 rounded-xl border border-[#3390EC]/30 bg-[#3390EC]/10 dark:bg-[#2B5278]/40 px-3.5 py-2.5 text-xs text-[#1C2733] dark:text-[#F5F5F5]">
+              Invite code{' '}
+              <span className="font-mono font-bold text-[#3390EC] dark:text-[#6AB2F2]">
+                {pendingRefCode}
+              </span>{' '}
+              detected — sign in with Google to activate it.
             </div>
           )}
 

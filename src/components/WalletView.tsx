@@ -17,6 +17,7 @@ import {
   normalizeBdMobileNumber,
   roundAmount,
 } from '../lib/ipTrackingService';
+import { MIN_WITHDRAW_USDT } from '../lib/taskWalletService';
 import {
   CurrencyCode,
   WalletAccount,
@@ -72,7 +73,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
   const [globalChoice, setGlobalChoice] = useState<GlobalMethodChoice>('USDT (TRC20)');
   const [walletAddressOrAccount, setWalletAddressOrAccount] = useState('');
 
-  const [amountInput, setAmountInput] = useState('5.00');
+  const [amountInput, setAmountInput] = useState('50.00');
   const [formError, setFormError] = useState<string | null>(null);
   const [adminNoteByReq, setAdminNoteByReq] = useState<Record<string, string>>({});
 
@@ -92,7 +93,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
     return roundAmount(num);
   }, [amountInput]);
 
-  const isAmountValid = parsedUsdtAmount >= 1 && parsedUsdtAmount <= available;
+  const isAmountValid = parsedUsdtAmount >= MIN_WITHDRAW_USDT && parsedUsdtAmount <= available;
 
   const isUsingBdMobileMethod =
     isBdCountry && (bdChoice === 'bKash' || bdChoice === 'Nagad');
@@ -105,7 +106,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
     if (!isAmountValid) {
       setFormError(
-        `Minimum withdrawal is 1.00 USDT and cannot exceed ${formatCurrency(available, currency)}.`
+        `Minimum withdrawal is ${MIN_WITHDRAW_USDT.toFixed(2)} USDT and cannot exceed ${formatCurrency(available, currency)}.`
       );
       return;
     }
@@ -229,7 +230,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                   Request Withdrawal (USDT)
                 </h2>
                 <p className="mt-0.5 text-xs text-[#707579] dark:text-[#7F91A4]">
-                  Minimum 1.00 USDT. Funds are held safely until payout confirmation.
+                  Minimum {MIN_WITHDRAW_USDT.toFixed(2)} USDT. Funds are held safely until payout confirmation.
                 </p>
               </div>
               <span className="text-[11px] font-mono font-semibold text-[#3390EC] dark:text-[#6AB2F2] shrink-0">
@@ -402,7 +403,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setAmountInput(available.toFixed(2))}
-                    disabled={available < 1}
+                    disabled={available < MIN_WITHDRAW_USDT}
                     className="text-[11px] font-semibold text-[#3390EC] dark:text-[#6AB2F2] hover:underline disabled:opacity-40"
                   >
                     Use Max ({formatCurrency(available, currency)})
@@ -411,8 +412,8 @@ export const WalletView: React.FC<WalletViewProps> = ({
                 <input
                   type="number"
                   step="0.01"
-                  min="1.00"
-                  max={Math.max(1, available)}
+                  min={MIN_WITHDRAW_USDT}
+                  max={Math.max(MIN_WITHDRAW_USDT, available)}
                   value={amountInput}
                   onChange={(e) => {
                     setAmountInput(e.target.value);
@@ -431,12 +432,12 @@ export const WalletView: React.FC<WalletViewProps> = ({
 
               <button
                 type="submit"
-                disabled={available < 1 || !isAmountValid}
+                disabled={available < MIN_WITHDRAW_USDT || !isAmountValid}
                 className="w-full h-10 rounded-full bg-[#3390EC] hover:bg-[#277ED6] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Send className="h-3.5 w-3.5" />
-                {available < 1
-                  ? 'Minimum 1.00 USDT Balance Required'
+                {available < MIN_WITHDRAW_USDT
+                  ? `Minimum ${MIN_WITHDRAW_USDT.toFixed(2)} USDT Balance Required`
                   : `Apply for ${activeMethodLabel} Withdraw`}
               </button>
             </form>
@@ -524,7 +525,10 @@ export const WalletView: React.FC<WalletViewProps> = ({
               ) : (
                 <div className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
                   {transactions.map((tx) => {
-                    const isCredit = tx.type === 'task_reward' || tx.type === 'withdraw_refund';
+                    const isCredit =
+                      tx.type === 'task_reward' ||
+                      tx.type === 'referral_reward' ||
+                      tx.type === 'withdraw_refund';
                     const isNeutral = tx.type === 'withdraw_paid';
                     return (
                       <div

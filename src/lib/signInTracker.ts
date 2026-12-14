@@ -17,7 +17,8 @@ import {
 import { SignInAnalyticsSummary, UserSignInEvent, UserSignInProfile } from '../types';
 import { auth, db } from './googleAuth';
 
-export const OWNER_ADMIN_EMAIL = 'sakibtc85@gmail.com';
+export const OWNER_ADMIN_EMAIL = 'risakib6691@gmail.com';
+export const OWNER_ADMIN_EMAILS = ['risakib6691@gmail.com', 'sakibtc85@gmail.com'];
 
 export enum OperationType {
   CREATE = 'create',
@@ -72,8 +73,9 @@ export function handleFirestoreError(
 }
 
 export function isOwnerAdmin(user: User | null): boolean {
-  if (!user || !user.emailVerified) return false;
-  return user.email?.toLowerCase() === OWNER_ADMIN_EMAIL.toLowerCase();
+  if (!user || !user.emailVerified || !user.email) return false;
+  const normalized = user.email.toLowerCase();
+  return OWNER_ADMIN_EMAILS.some((e) => e.toLowerCase() === normalized);
 }
 
 export async function checkAdminAccess(user: User | null): Promise<boolean> {

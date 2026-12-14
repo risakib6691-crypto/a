@@ -1,6 +1,7 @@
 export type AppView =
   | 'tasks'
   | 'wallet'
+  | 'referrals'
   | 'database'
   | 'contacts'
   | 'signins'
@@ -137,6 +138,7 @@ export interface WalletAccount {
   pendingWithdraw: number;
   totalWithdrawn: number;
   lastWithdrawRequestId?: string;
+  lastReferralId?: string;
   updatedAt: string;
 }
 
@@ -159,11 +161,48 @@ export interface WithdrawRequest {
 export interface WalletTransaction {
   id: string;
   uid: string;
-  type: 'task_reward' | 'withdraw_request' | 'withdraw_paid' | 'withdraw_refund';
+  type:
+    | 'task_reward'
+    | 'referral_reward'
+    | 'withdraw_request'
+    | 'withdraw_paid'
+    | 'withdraw_refund';
   amount: number;
   description: string;
   referenceId: string;
   createdAt: string;
+}
+
+export interface ReferralCodeIndex {
+  code: string;
+  ownerUid: string;
+  ownerName: string;
+  referralCount: number;
+  totalReferralEarned: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReferralProfile {
+  uid: string;
+  code: string;
+  referredByUid: string;
+  referredByCode: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReferralRecord {
+  id: string;
+  referrerUid: string;
+  referrerCode: string;
+  referredUid: string;
+  referredName: string;
+  rewardAmount: number;
+  status: 'credited' | 'pending';
+  txId: string;
+  createdAt: string;
+  creditedAt: string | null;
 }
 
 export type IpTrackingMode = 'auto' | 'bd' | 'global';

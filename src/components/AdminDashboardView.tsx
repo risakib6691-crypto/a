@@ -35,6 +35,7 @@ import {
 } from '../lib/taskCodeParser';
 import {
   CurrencyCode,
+  ReferralRecord,
   SignInAnalyticsSummary,
   TaskSubmission,
   WalletAccount,
@@ -54,6 +55,7 @@ interface AdminDashboardViewProps {
   tasks: WebsiteTask[];
   adminSubmissions: TaskSubmission[];
   adminWithdrawals: WithdrawRequest[];
+  adminReferrals: ReferralRecord[];
   allWallets: WalletAccount[];
   signInSummary: SignInAnalyticsSummary | null;
   onGoogleSignIn: () => void;
@@ -92,9 +94,10 @@ interface AdminDashboardViewProps {
     decision: 'paid' | 'rejected',
     adminNote: string
   ) => void;
+  onRequestCreditReferral: (record: ReferralRecord) => void;
 }
 
-type AdminTab = 'withdrawals' | 'tasks' | 'submissions' | 'users';
+type AdminTab = 'withdrawals' | 'tasks' | 'submissions' | 'referrals' | 'users';
 type WithdrawFilter = 'all' | 'pending' | 'paid' | 'rejected';
 type SubmissionFilter = 'all' | 'pending' | 'approved' | 'rejected';
 
@@ -128,6 +131,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   tasks,
   adminSubmissions,
   adminWithdrawals,
+  adminReferrals,
   allWallets,
   signInSummary,
   onGoogleSignIn,
@@ -142,6 +146,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onRequestDeleteTask,
   onRequestReviewSubmission,
   onRequestProcessWithdrawal,
+  onRequestCreditReferral,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('withdrawals');
 
@@ -630,6 +635,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             }`}
           >
             Task Reviews ({pendingSubmissions.length} pending)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('referrals')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
+              activeTab === 'referrals'
+                ? 'bg-white dark:bg-[#242F3D] text-[#3390EC] dark:text-[#6AB2F2] shadow-xs'
+                : 'text-[#707579] dark:text-[#7F91A4] hover:text-[#1C2733] dark:hover:text-[#F5F5F5]'
+            }`}
+          >
+            Referrals ({adminReferrals.length})
           </button>
           <button
             type="button"
@@ -1448,6 +1464,83 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* TAB 5: REFERRALS */}
+        {activeTab === 'referrals' && (
+          <div className="rounded-2xl border border-[#DFE5EC] dark:border-[#232E3C] bg-white dark:bg-[#17212B] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#DFE5EC] dark:border-[#232E3C] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-[#1C2733] dark:text-[#F5F5F5]">
+                  Referral Program Activity ({adminReferrals.length})
+                </h2>
+                <p className="text-xs text-[#707579] dark:text-[#7F91A4]">
+                  1.50 USDT paid per verified referral · Total distributed:{' '}
+                  <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    {formatCurrency(
+                      adminReferrals
+                        .filter((r) => r.status === 'credited')
+                        .reduce((sum, r) => sum + Number(r.rewardAmount || 1.5), 0),
+                      currency
+                    )}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {adminReferrals.length === 0 ? (
+              <div className="p-10 text-center text-xs text-[#707579] dark:text-[#7F91A4]">
+                No referrals redeemed yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#DFE5EC]/60 dark:divide-[#232E3C]">
+                {adminReferrals.map((ref) => (
+                  <div
+                    key={ref.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8FAFC] dark:hover:bg-[#202B36]"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-[#1C2733] dark:text-[#F5F5F5]">
+                          {ref.referredName}
+                        </span>
+                        <span className="text-xs font-mono text-[#3390EC] dark:text-[#6AB2F2]">
+                          Code {ref.referrerCode}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold capitalize ${
+                            ref.status === 'credited'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {ref.status}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-mono text-[#707579] dark:text-[#7F91A4]">
+                        Referrer UID: {ref.referrerUid} · {formatDateTime(ref.createdAt)}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        +{formatCurrency(ref.rewardAmount, currency)}
+                      </span>
+                      {ref.status === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={() => onRequestCreditReferral(ref)}
+                          className="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                        >
+                          Credit 1.50 USDT
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

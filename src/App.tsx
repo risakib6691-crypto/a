@@ -6,6 +6,7 @@ import { AuthGate } from './components/AuthGate';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { LegalPagesView } from './components/LegalPagesView';
+import { ReferralsView } from './components/ReferralsView';
 import { SignInAnalyticsView } from './components/SignInAnalyticsView';
 import { TasksView } from './components/TasksView';
 import { WalletView } from './components/WalletView';
@@ -51,6 +52,17 @@ import {
   updateWebsiteTask,
 } from './lib/taskWalletService';
 import {
+  captureReferralCodeFromUrl,
+  clearStoredPendingReferralCode,
+  creditPendingReferralAdmin,
+  getStoredPendingReferralCode,
+  isFirestorePermissionError,
+  loadAllReferralsAdmin,
+  loadUserReferralData,
+  redeemReferralCode,
+  REFERRAL_REWARD_USDT,
+} from './lib/referralService';
+import {
   addContactInDb,
   addNoteInDb,
   createCustomFolderInDb,
@@ -66,6 +78,9 @@ import {
   ConfirmDialogState,
   CurrencyCode,
   CustomFolder,
+  ReferralCodeIndex,
+  ReferralProfile,
+  ReferralRecord,
   SignInAnalyticsSummary,
   TaskSubmission,
   UserPreferences,
@@ -133,6 +148,18 @@ export default function App() {
   const [adminWithdrawals, setAdminWithdrawals] = useState<WithdrawRequest[]>([]);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
   const [taskWalletLoading, setTaskWalletLoading] = useState(false);
+
+  // Referral state
+  const [pendingRefCode, setPendingRefCode] = useState<string>(
+    () => captureReferralCodeFromUrl() || getStoredPendingReferralCode()
+  );
+  const [referralProfile, setReferralProfile] = useState<ReferralProfile | null>(null);
+  const [referralCodeIndex, setReferralCodeIndex] = useState<ReferralCodeIndex | null>(null);
+  const [myReferrals, setMyReferrals] = useState<ReferralRecord[]>([]);
+  const [adminReferrals, setAdminReferrals] = useState<ReferralRecord[]>([]);
+  const [referralLoading, setReferralLoading] = useState(false);
+  const [referralRedeeming, setReferralRedeeming] = useState(false);
+  const [referralError, setReferralError] = useState<string | null>(null);
 
   // Confirmation modal
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CLOSED_CONFIRM);
@@ -273,6 +300,83 @@ export default function App() {
     [showToast]
   );
 
+  const refreshReferralState = useCallback(
+    async (user: User | null, adminOverride?: boolean) => {
+      if (!user) {
+        setReferralProfile(null);
+        setReferralCodeIndex(null);
+        setMyReferrals([]);
+        setAdminReferrals([]);
+        setReferralError(null);
+        return;
+      }
+      setReferralLoading(true);
+      setReferralError(null);
+      try {
+        const adminFlag =
+          typeof adminOverride === 'boolean' ? adminOverride : await checkAdminAccess(user);
+        let data = await loadUserReferralData(user);
+
+        // Auto-apply captured ?ref=CODE once after sign-in if account has not redeemed one yet
+        const captured = captureReferralCodeFromUrl() || getStoredPendingReferralCode();
+        if (
+          captured &&
+          !data.profile.referredByUid &&
+          captured !== data.profile.code
+        ) {
+          try {
+            await redeemReferralCode({ user, rawCode: captured });
+            setPendingRefCode('');
+            data = await loadUserReferralData(user);
+            showToast(
+              `Referral code ${captured} applied! Referrer earned ${formatCurrency(
+                REFERRAL_REWARD_USDT,
+                currency
+              )}.`
+            );
+          } catch (redeemErr: unknown) {
+            if (isFirestorePermissionError(redeemErr)) {
+              setReferralError(
+                'Referral activation requires publishing the updated firestore.rules in Firebase Console by the project owner.'
+              );
+            } else {
+              // Invalid or self-referral code from URL: clear stale storage
+              clearStoredPendingReferralCode();
+              setPendingRefCode('');
+            }
+          }
+        } else if (data.profile.referredByUid && captured) {
+          clearStoredPendingReferralCode();
+          setPendingRefCode('');
+        }
+
+        setReferralProfile(data.profile);
+        setReferralCodeIndex(data.codeIndex);
+        setMyReferrals(data.myReferrals);
+
+        if (adminFlag) {
+          const allRefs = await loadAllReferralsAdmin();
+          setAdminReferrals(allRefs);
+        } else {
+          setAdminReferrals([]);
+        }
+      } catch (err: unknown) {
+        if (isFirestorePermissionError(err)) {
+          setReferralError(
+            'Referral program database rules have not been deployed yet or permission was denied.'
+          );
+        } else {
+          setReferralError(
+            err instanceof Error ? err.message : 'Failed to load referral data.'
+          );
+        }
+      } finally {
+        setReferralLoading(false);
+      }
+    },
+    [currency, showToast]
+  );
+
   const syncSignedInUser = useCallback(
     async (user: User) => {
       setAdminChecking(true);
@@ -283,12 +387,13 @@ export default function App() {
         await Promise.all([
           refreshSignInAnalytics(user, adminFlag),
           refreshTaskWalletState(user, adminFlag),
+          refreshReferralState(user, adminFlag),
         ]);
       } finally {
         setAdminChecking(false);
       }
     },
-    [refreshSignInAnalytics, refreshTaskWalletState]
+    [refreshReferralState, refreshSignInAnalytics, refreshTaskWalletState]
   );
 
   // Auth listener + Google One Tap initialization
@@ -315,6 +420,11 @@ export default function App() {
         setMyWithdrawals([]);
         setAdminWithdrawals([]);
         setWalletTransactions([]);
+        setReferralProfile(null);
+        setReferralCodeIndex(null);
+        setMyReferrals([]);
+        setAdminReferrals([]);
+        setReferralError(null);
         setAuthResolved(true);
       }
     );
@@ -372,6 +482,11 @@ export default function App() {
     setMyWithdrawals([]);
     setAdminWithdrawals([]);
     setWalletTransactions([]);
+    setReferralProfile(null);
+    setReferralCodeIndex(null);
+    setMyReferrals([]);
+    setAdminReferrals([]);
+    setReferralError(null);
     navigateView('tasks');
     showToast('Signed out cleanly.');
   };
@@ -911,6 +1026,62 @@ export default function App() {
     });
   };
 
+  const handleRedeemReferralCode = async (rawCode: string) => {
+    if (!firebaseUser) return;
+    setReferralRedeeming(true);
+    try {
+      await redeemReferralCode({ user: firebaseUser, rawCode });
+      setPendingRefCode('');
+      await Promise.all([
+        refreshReferralState(firebaseUser, isAdmin),
+        refreshTaskWalletState(firebaseUser, isAdmin),
+      ]);
+      showToast(
+        `Referral code ${rawCode} applied! Referrer earned ${formatCurrency(
+          REFERRAL_REWARD_USDT,
+          currency
+        )}.`
+      );
+    } catch (err: unknown) {
+      if (isFirestorePermissionError(err)) {
+        showToast(
+          'Firestore rules update must be published by the Firebase project owner first.',
+          'error'
+        );
+      } else {
+        showToast(err instanceof Error ? err.message : 'Failed to apply referral code.', 'error');
+      }
+    } finally {
+      setReferralRedeeming(false);
+    }
+  };
+
+  const handleRequestCreditReferral = (record: ReferralRecord) => {
+    if (!firebaseUser) return;
+    const rewardLabel = formatCurrency(record.rewardAmount || REFERRAL_REWARD_USDT, currency);
+    setConfirmState({
+      isOpen: true,
+      title: `Credit ${rewardLabel} referral reward?`,
+      description: `Credits ${rewardLabel} for code ${record.referrerCode} (referred ${record.referredName}).`,
+      confirmLabel: `Credit ${rewardLabel}`,
+      onConfirm: async () => {
+        try {
+          await creditPendingReferralAdmin(record);
+          await Promise.all([
+            refreshReferralState(firebaseUser, isAdmin),
+            refreshTaskWalletState(firebaseUser, isAdmin),
+          ]);
+          showToast(`Credited ${rewardLabel} referral reward.`);
+        } catch (err: unknown) {
+          showToast(
+            err instanceof Error ? err.message : 'Failed to credit referral reward.',
+            'error'
+          );
+        }
+      },
+    });
+  };
+
   const pendingAdminBadgeCount =
     adminWithdrawals.filter((w) => w.status === 'pending').length +
     adminSubmissions.filter((s) => s.status === 'pending').length;
@@ -923,6 +1094,10 @@ export default function App() {
         firebaseUser && wallet
           ? `Wallet (${formatCurrencyShort(wallet.balance, currency)})`
           : 'Wallet',
+    },
+    {
+      id: 'referrals' as const,
+      label: myReferrals.length > 0 ? `Referrals (${myReferrals.length})` : 'Referrals',
     },
     { id: 'database' as const, label: 'Workspace' },
     { id: 'contacts' as const, label: 'Contacts' },
@@ -1072,11 +1247,12 @@ export default function App() {
           adminChecking={adminChecking}
           isSigningIn={isSigningIn}
           authError={authError}
-          loading={taskWalletLoading || signInLoading}
+          loading={taskWalletLoading || signInLoading || referralLoading}
           currency={currency}
           tasks={tasks}
           adminSubmissions={adminSubmissions}
           adminWithdrawals={adminWithdrawals}
+          adminReferrals={adminReferrals}
           allWallets={allWallets}
           signInSummary={signInSummary}
           onGoogleSignIn={handleGoogleSignIn}
@@ -1085,6 +1261,7 @@ export default function App() {
           onRefreshAll={() => {
             void refreshSignInAnalytics(firebaseUser, isAdmin);
             void refreshTaskWalletState(firebaseUser, isAdmin);
+            void refreshReferralState(firebaseUser, isAdmin);
           }}
           onRequestCreateTask={handleRequestCreateTask}
           onRequestCreateTasksBulk={handleRequestCreateTasksBulk}
@@ -1094,6 +1271,7 @@ export default function App() {
           onRequestDeleteTask={handleRequestDeleteTask}
           onRequestReviewSubmission={handleRequestReviewSubmission}
           onRequestProcessWithdrawal={handleRequestProcessWithdrawal}
+          onRequestCreditReferral={handleRequestCreditReferral}
         />
       ) : !firebaseUser ? (
         <AuthGate
@@ -1101,6 +1279,7 @@ export default function App() {
           isSigningIn={isSigningIn}
           oneTapStatus={oneTapStatus}
           authError={authError}
+          pendingRefCode={pendingRefCode}
           onGoogleSignIn={handleGoogleSignIn}
           onOpenLegal={openLegalPage}
         />
@@ -1136,6 +1315,20 @@ export default function App() {
           onOpenTasks={() => navigateView('tasks')}
           onRequestWithdraw={handleRequestWithdraw}
           onRequestProcessWithdrawal={handleRequestProcessWithdrawal}
+        />
+      ) : activeView === 'referrals' ? (
+        <ReferralsView
+          loading={referralLoading}
+          redeeming={referralRedeeming}
+          currency={currency}
+          profile={referralProfile}
+          codeIndex={referralCodeIndex}
+          myReferrals={myReferrals}
+          pendingRefCode={pendingRefCode}
+          referralError={referralError}
+          onRefresh={() => void refreshReferralState(firebaseUser, isAdmin)}
+          onOpenWallet={() => navigateView('wallet')}
+          onRedeemCode={handleRedeemReferralCode}
         />
       ) : activeView === 'signins' ? (
         <SignInAnalyticsView

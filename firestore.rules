@@ -36,7 +36,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'sakibtc85@gmail.com' ||
+        request.auth.token.email in ['risakib6691@gmail.com', 'sakibtc85@gmail.com'] ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -203,7 +203,7 @@ service cloud.firestore {
         data.signature.size() <= 500 &&
         data.defaultView is string &&
         data.defaultView.size() <= 24 &&
-        data.defaultView in ['mail', 'portal', 'database', 'contacts', 'tasks', 'wallet'] &&
+        data.defaultView in ['mail', 'portal', 'database', 'contacts', 'tasks', 'wallet', 'referrals'] &&
         data.theme is string &&
         data.theme.size() <= 16 &&
         data.theme in ['light', 'dark'] &&
@@ -281,7 +281,7 @@ service cloud.firestore {
 
     function isValidWallet(data, userId) {
       return data.keys().hasAll(['uid', 'balance', 'totalEarned', 'pendingWithdraw', 'totalWithdrawn', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'balance', 'totalEarned', 'pendingWithdraw', 'totalWithdrawn', 'lastWithdrawRequestId', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'balance', 'totalEarned', 'pendingWithdraw', 'totalWithdrawn', 'lastWithdrawRequestId', 'lastReferralId', 'updatedAt']) &&
         data.uid is string &&
         data.uid == userId &&
         data.uid.size() <= 128 &&
@@ -295,6 +295,7 @@ service cloud.firestore {
         data.totalWithdrawn is number &&
         data.totalWithdrawn >= 0 &&
         (!('lastWithdrawRequestId' in data) || (data.lastWithdrawRequestId is string && isValidId(data.lastWithdrawRequestId))) &&
+        (!('lastReferralId' in data) || (data.lastReferralId is string && isValidId(data.lastReferralId))) &&
         data.updatedAt is timestamp;
     }
 
@@ -313,7 +314,7 @@ service cloud.firestore {
         data.userName is string &&
         data.userName.size() <= 120 &&
         data.amount is number &&
-        data.amount >= 1 &&
+        data.amount >= 50 &&
         data.amount <= 100000 &&
         data.method is string &&
         data.method.size() <= 32 &&
@@ -342,7 +343,7 @@ service cloud.firestore {
         data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
         data.type is string &&
         data.type.size() <= 32 &&
-        data.type in ['task_reward', 'withdraw_request', 'withdraw_paid', 'withdraw_refund'] &&
+        data.type in ['task_reward', 'referral_reward', 'withdraw_request', 'withdraw_paid', 'withdraw_refund'] &&
         data.amount is number &&
         data.amount > 0 &&
         data.amount <= 100000 &&
@@ -353,6 +354,78 @@ service cloud.firestore {
         data.referenceId.size() >= 1 &&
         data.referenceId.size() <= 128 &&
         data.createdAt is timestamp;
+    }
+
+    function isValidReferralCode(data, code) {
+      return data.keys().hasAll(['code', 'ownerUid', 'ownerName', 'referralCount', 'totalReferralEarned', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'ownerUid', 'ownerName', 'referralCount', 'totalReferralEarned', 'createdAt', 'updatedAt']) &&
+        data.code is string &&
+        data.code == code &&
+        data.code.size() >= 4 &&
+        data.code.size() <= 24 &&
+        data.code.matches('^[A-Z0-9_\\-]+$') &&
+        data.ownerUid is string &&
+        data.ownerUid.size() <= 128 &&
+        data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerName is string &&
+        data.ownerName.size() <= 120 &&
+        data.referralCount is int &&
+        data.referralCount >= 0 &&
+        data.totalReferralEarned is number &&
+        data.totalReferralEarned >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'code', 'referredByUid', 'referredByCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'code', 'referredByUid', 'referredByCode', 'createdAt', 'updatedAt']) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid.size() <= 128 &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.code is string &&
+        data.code.size() >= 4 &&
+        data.code.size() <= 24 &&
+        data.code.matches('^[A-Z0-9_\\-]+$') &&
+        data.referredByUid is string &&
+        data.referredByUid.size() <= 128 &&
+        data.referredByCode is string &&
+        data.referredByCode.size() <= 24 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReferralRecord(data, referredId) {
+      return data.keys().hasAll(['id', 'referrerUid', 'referrerCode', 'referredUid', 'referredName', 'rewardAmount', 'status', 'txId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'referrerUid', 'referrerCode', 'referredUid', 'referredName', 'rewardAmount', 'status', 'txId', 'createdAt', 'creditedAt']) &&
+        data.id is string &&
+        data.id == referredId &&
+        data.id.size() <= 128 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.referrerUid is string &&
+        data.referrerUid.size() <= 128 &&
+        data.referrerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.referrerCode is string &&
+        data.referrerCode.size() >= 4 &&
+        data.referrerCode.size() <= 24 &&
+        data.referrerCode.matches('^[A-Z0-9_\\-]+$') &&
+        data.referredUid is string &&
+        data.referredUid == referredId &&
+        data.referredUid.size() <= 128 &&
+        data.referredUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.referredName is string &&
+        data.referredName.size() <= 120 &&
+        data.rewardAmount is number &&
+        math.abs(data.rewardAmount - 1.5) < 0.001 &&
+        data.status is string &&
+        data.status.size() <= 16 &&
+        data.status in ['credited', 'pending'] &&
+        data.txId is string &&
+        data.txId.size() <= 128 &&
+        data.txId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        (!('creditedAt' in data) || data.creditedAt is timestamp);
     }
 
     match /signInProfiles/{userId} {
@@ -447,6 +520,7 @@ service cloud.firestore {
         incoming().pendingWithdraw == 0 &&
         incoming().totalWithdrawn == 0 &&
         !('lastWithdrawRequestId' in incoming()) &&
+        !('lastReferralId' in incoming()) &&
         incoming().updatedAt == request.time &&
         (
           (
@@ -480,6 +554,17 @@ service cloud.firestore {
             existsAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().lastWithdrawRequestId)) &&
             getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().lastWithdrawRequestId)).data.uid == request.auth.uid &&
             math.abs(getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().lastWithdrawRequestId)).data.amount - (existing().balance - incoming().balance)) < 0.001
+          ) ||
+          (
+            request.auth.uid != userId &&
+            'lastReferralId' in incoming() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'totalEarned', 'lastReferralId', 'updatedAt']) &&
+            incoming().lastReferralId == request.auth.uid &&
+            math.abs((incoming().balance - existing().balance) - 1.5) < 0.001 &&
+            math.abs((incoming().totalEarned - existing().totalEarned) - 1.5) < 0.001 &&
+            existsAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)) &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.referrerUid == userId &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.status == 'credited'
           )
         );
       allow delete: if false;
@@ -531,9 +616,139 @@ service cloud.firestore {
             existsAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().referenceId)) &&
             getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().referenceId)).data.uid == request.auth.uid &&
             math.abs(getAfter(/databases/$(database)/documents/withdrawRequests/$(incoming().referenceId)).data.amount - incoming().amount) < 0.001
+          ) ||
+          (
+            incoming().uid != request.auth.uid &&
+            incoming().type == 'referral_reward' &&
+            incoming().referenceId == request.auth.uid &&
+            math.abs(incoming().amount - 1.5) < 0.001 &&
+            existsAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)) &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.referrerUid == incoming().uid &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.txId == txId &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.status == 'credited'
           )
         );
       allow update, delete: if false;
+    }
+
+    match /referralCodes/{code} {
+      allow get: if isVerifiedUser() && isValidId(code);
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(code) &&
+        isValidReferralCode(incoming(), code) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().referralCount == 0 &&
+        incoming().totalReferralEarned == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(code) &&
+        isValidReferralCode(incoming(), code) &&
+        incoming().code == existing().code &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['referralCount', 'totalReferralEarned', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid != existing().ownerUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['referralCount', 'totalReferralEarned', 'updatedAt']) &&
+            incoming().referralCount == existing().referralCount + 1 &&
+            math.abs((incoming().totalReferralEarned - existing().totalReferralEarned) - 1.5) < 0.001 &&
+            existsAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)) &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.referrerUid == existing().ownerUid &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.referrerCode == existing().code &&
+            getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.status == 'credited'
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /referralProfiles/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+      allow create: if isOwner(userId) &&
+        isValidReferralProfile(incoming(), userId) &&
+        incoming().referredByUid == '' &&
+        incoming().referredByCode == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          exists(/databases/$(database)/documents/referralCodes/$(incoming().code)) ||
+          existsAfter(/databases/$(database)/documents/referralCodes/$(incoming().code))
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidReferralProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            request.auth.uid == userId &&
+            existing().referredByUid == '' &&
+            incoming().referredByUid != '' &&
+            incoming().referredByUid != userId &&
+            incoming().referredByCode != '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['referredByUid', 'referredByCode', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/referrals/$(userId)) &&
+            getAfter(/databases/$(database)/documents/referrals/$(userId)).data.referrerUid == incoming().referredByUid &&
+            getAfter(/databases/$(database)/documents/referrals/$(userId)).data.referrerCode == incoming().referredByCode
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['referredByUid', 'referredByCode', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /referrals/{referredUid} {
+      allow get: if isVerifiedUser() && isValidId(referredUid) && (
+        existing().referredUid == request.auth.uid ||
+        existing().referrerUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        existing().referredUid == request.auth.uid ||
+        existing().referrerUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(referredUid) &&
+        referredUid == request.auth.uid &&
+        isValidReferralRecord(incoming(), referredUid) &&
+        incoming().referredUid == request.auth.uid &&
+        incoming().referrerUid != request.auth.uid &&
+        incoming().status == 'credited' &&
+        incoming().createdAt == request.time &&
+        incoming().creditedAt == request.time &&
+        exists(/databases/$(database)/documents/referralCodes/$(incoming().referrerCode)) &&
+        get(/databases/$(database)/documents/referralCodes/$(incoming().referrerCode)).data.ownerUid == incoming().referrerUid &&
+        exists(/databases/$(database)/documents/wallets/$(incoming().referrerUid)) &&
+        math.abs((getAfter(/databases/$(database)/documents/wallets/$(incoming().referrerUid)).data.balance - get(/databases/$(database)/documents/wallets/$(incoming().referrerUid)).data.balance) - 1.5) < 0.001 &&
+        existsAfter(/databases/$(database)/documents/walletTransactions/$(incoming().txId)) &&
+        getAfter(/databases/$(database)/documents/walletTransactions/$(incoming().txId)).data.uid == incoming().referrerUid &&
+        getAfter(/databases/$(database)/documents/walletTransactions/$(incoming().txId)).data.type == 'referral_reward';
+      allow update: if isAdmin() &&
+        isValidId(referredUid) &&
+        isValidReferralRecord(incoming(), referredUid) &&
+        existing().status == 'pending' &&
+        incoming().status == 'credited' &&
+        incoming().id == existing().id &&
+        incoming().referrerUid == existing().referrerUid &&
+        incoming().referrerCode == existing().referrerCode &&
+        incoming().referredUid == existing().referredUid &&
+        incoming().rewardAmount == existing().rewardAmount &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().creditedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'creditedAt']);
+      allow delete: if false;
     }
 
     match /users/{userId} {

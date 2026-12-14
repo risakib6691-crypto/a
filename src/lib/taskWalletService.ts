@@ -25,6 +25,8 @@ import {
 import { db } from './googleAuth';
 import { handleFirestoreError, OperationType } from './signInTracker';
 
+export const MIN_WITHDRAW_USDT = 50;
+
 export function roundMoney(value: number): number {
   const num = Number(value);
   if (!Number.isFinite(num)) return 0;
@@ -149,6 +151,7 @@ function mapWithdrawDoc(id: string, data: Record<string, unknown>): WithdrawRequ
 function mapTransactionDoc(id: string, data: Record<string, unknown>): WalletTransaction {
   const type =
     data.type === 'task_reward' ||
+    data.type === 'referral_reward' ||
     data.type === 'withdraw_request' ||
     data.type === 'withdraw_paid' ||
     data.type === 'withdraw_refund'
@@ -273,8 +276,10 @@ export async function requestWithdrawal(params: {
   const cleanAmount = roundMoney(params.amount);
   const cleanDetails = params.accountDetails.trim().slice(0, 200);
 
-  if (cleanAmount < 1 || cleanAmount > 100000) {
-    throw new Error('Withdrawal amount must be between $1.00 and $100,000.00.');
+  if (cleanAmount < MIN_WITHDRAW_USDT || cleanAmount > 100000) {
+    throw new Error(
+      `Minimum withdrawal is ${MIN_WITHDRAW_USDT.toFixed(2)} USDT (up to 100,000.00 USDT).`
+    );
   }
   if (cleanDetails.length < 3) {
     throw new Error('Please enter valid payout account details (at least 3 characters).');
