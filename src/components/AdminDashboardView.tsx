@@ -43,6 +43,9 @@ import {
   WithdrawRequest,
 } from '../types';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import rawFirestoreRules from '../../firestore.rules?raw';
+
+const CLEAN_FIRESTORE_RULES = rawFirestoreRules.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
 interface AdminDashboardViewProps {
   firebaseUser: User | null;
@@ -183,6 +186,30 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // Users search
   const [userSearch, setUserSearch] = useState('');
   const [uidCopied, setUidCopied] = useState(false);
+  const [rulesCopied, setRulesCopied] = useState(false);
+
+  const handleCopyCleanRules = async () => {
+    try {
+      await navigator.clipboard.writeText(CLEAN_FIRESTORE_RULES);
+      setRulesCopied(true);
+      setTimeout(() => setRulesCopied(false), 2500);
+    } catch {
+      // Fallback: download file if clipboard permission is blocked
+      handleDownloadCleanRules();
+    }
+  };
+
+  const handleDownloadCleanRules = () => {
+    const blob = new Blob([CLEAN_FIRESTORE_RULES], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'firestore.rules';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
 
   const pendingWithdrawals = useMemo(
     () => adminWithdrawals.filter((w) => w.status === 'pending'),
@@ -503,6 +530,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => void handleCopyCleanRules()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#E7EBF0] dark:hover:bg-[#2B3948] whitespace-nowrap"
+            >
+              <ClipboardCopy className="h-3.5 w-3.5 text-[#3390EC]" />
+              {rulesCopied ? 'Rules Copied!' : 'Copy Rules'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadCleanRules}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DFE5EC] dark:border-[#2B3948] bg-[#F4F4F5] dark:bg-[#242F3D] text-xs font-semibold text-[#1C2733] dark:text-[#F5F5F5] hover:bg-[#E7EBF0] dark:hover:bg-[#2B3948] whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5 text-[#3390EC]" />
+              .rules
+            </button>
             <button
               type="button"
               onClick={onExitAdmin}

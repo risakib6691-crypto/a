@@ -17,8 +17,8 @@ import {
 import { SignInAnalyticsSummary, UserSignInEvent, UserSignInProfile } from '../types';
 import { auth, db } from './googleAuth';
 
-export const OWNER_ADMIN_EMAIL = 'risakib6691@gmail.com';
-export const OWNER_ADMIN_EMAILS = ['risakib6691@gmail.com', 'sakibtc85@gmail.com'];
+export const OWNER_ADMIN_EMAIL = 'sakibtc85@gmail.com';
+export const OWNER_ADMIN_EMAILS = ['sakibtc85@gmail.com', 'risakib6691@gmail.com'];
 
 export enum OperationType {
   CREATE = 'create',
