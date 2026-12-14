@@ -1,5 +1,6 @@
 export type AppView =
   | 'tasks'
+  | 'mail'
   | 'wallet'
   | 'referrals'
   | 'database'
@@ -221,4 +222,43 @@ export interface IpTrackingState {
   activeCountryCode: string;
   currency: CurrencyCode;
   detectedAt: string | null;
+}
+
+export interface GmailProfileInfo {
+  emailAddress: string;
+  messagesTotal: number;
+  threadsTotal: number;
+}
+
+export interface GmailLabelInfo {
+  id: string;
+  name: string;
+  type: 'system' | 'user';
+  messagesTotal?: number;
+  messagesUnread?: number;
+}
+
+export interface GmailAttachmentMeta {
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface GmailMessageSummary {
+  id: string;
+  threadId: string;
+  from: string;
+  to: string;
+  subject: string;
+  date: string;
+  internalDateMs: number;
+  snippet: string;
+  labelIds: string[];
+  isUnread: boolean;
+  isStarred: boolean;
+}
+
+export interface GmailMessageDetail extends GmailMessageSummary {
+  bodyText: string;
+  attachments: GmailAttachmentMeta[];
 }

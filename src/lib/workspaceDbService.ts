@@ -441,3 +441,53 @@ export async function savePreferencesToDb(
   }
   return sanitized;
 }
+
+export async function saveMailLogToDb(
+  uid: string,
+  payload: {
+    messageId: string;
+    threadId: string;
+    from: string;
+    to: string;
+    subject: string;
+    folder: string;
+    starred: boolean;
+    snippet: string;
+    notes?: string;
+  }
+): Promise<MailLogEntry> {
+  const safeMsgId = sanitizeDocId(payload.messageId);
+  const entry: MailLogEntry = {
+    messageId: safeMsgId,
+    threadId: sanitizeDocId(payload.threadId || safeMsgId),
+    from: payload.from.trim().slice(0, 300),
+    to: payload.to.trim().slice(0, 500),
+    subject: payload.subject.trim().slice(0, 500),
+    folder: (payload.folder || 'Inbox').trim().slice(0, 80),
+    starred: payload.starred ? 'Yes' : 'No',
+    snippet: payload.snippet.trim().slice(0, 300),
+    notes: (payload.notes || '').trim().slice(0, 1000),
+    syncedAt: new Date().toISOString(),
+  };
+
+  const path = `users/${uid}/mailLogs/${safeMsgId}`;
+  try {
+    await setDoc(doc(db, 'users', uid, 'mailLogs', safeMsgId), {
+      ownerUid: uid,
+      messageId: entry.messageId,
+      threadId: entry.threadId,
+      from: entry.from,
+      to: entry.to,
+      subject: entry.subject,
+      folder: entry.folder,
+      starred: entry.starred,
+      snippet: entry.snippet,
+      notes: entry.notes,
+      syncedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+  return entry;
+}
+

@@ -4,6 +4,7 @@ import { LogOut, Moon, Sun } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { AuthGate } from './components/AuthGate';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { GmailInboxView } from './components/GmailInboxView';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { LegalPagesView } from './components/LegalPagesView';
 import { ReferralsView } from './components/ReferralsView';
@@ -12,6 +13,9 @@ import { TasksView } from './components/TasksView';
 import { WalletView } from './components/WalletView';
 import { WorkspaceDbView } from './components/WorkspaceDbView';
 import {
+  clearGmailAccessToken,
+  connectGmailInbox,
+  getGmailAccessToken,
   googleSignIn,
   initAuth,
   initGoogleOneTap,
@@ -70,6 +74,7 @@ import {
   deleteCustomFolderFromDb,
   deleteNoteFromDb,
   loadWorkspaceDb,
+  saveMailLogToDb,
   savePreferencesToDb,
   toggleNoteInDb,
 } from './lib/workspaceDbService';
@@ -78,6 +83,7 @@ import {
   ConfirmDialogState,
   CurrencyCode,
   CustomFolder,
+  GmailMessageDetail,
   ReferralCodeIndex,
   ReferralProfile,
   ReferralRecord,
@@ -160,6 +166,13 @@ export default function App() {
   const [referralLoading, setReferralLoading] = useState(false);
   const [referralRedeeming, setReferralRedeeming] = useState(false);
   const [referralError, setReferralError] = useState<string | null>(null);
+
+  // Private Gmail Inbox state (strictly in-memory token for signed-in user only)
+  const [gmailAccessToken, setGmailAccessToken] = useState<string | null>(() =>
+    getGmailAccessToken()
+  );
+  const [connectingGmail, setConnectingGmail] = useState(false);
+  const [gmailConnectError, setGmailConnectError] = useState<string | null>(null);
 
   // Confirmation modal
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CLOSED_CONFIRM);
@@ -425,6 +438,9 @@ export default function App() {
         setMyReferrals([]);
         setAdminReferrals([]);
         setReferralError(null);
+        setGmailAccessToken(null);
+        setGmailConnectError(null);
+        clearGmailAccessToken();
         setAuthResolved(true);
       }
     );
@@ -447,6 +463,7 @@ export default function App() {
     try {
       const user = await googleSignIn(firebaseUser?.email);
       setFirebaseUser(user);
+      setGmailAccessToken(getGmailAccessToken());
       await recordUserSignIn(user, 'google_popup', true);
       await syncSignedInUser(user);
       showToast(`Welcome to Box Review, ${user.displayName || user.email}`);
@@ -459,10 +476,35 @@ export default function App() {
     }
   };
 
+  const handleConnectGmail = async () => {
+    setConnectingGmail(true);
+    setGmailConnectError(null);
+    try {
+      const result = await connectGmailInbox(firebaseUser?.email);
+      setFirebaseUser(result.user);
+      setGmailAccessToken(result.accessToken);
+      showToast('Gmail inbox connected privately for your account.');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Gmail permission was cancelled or failed.';
+      setGmailConnectError(message);
+    } finally {
+      setConnectingGmail(false);
+    }
+  };
+
+  const handleDisconnectGmail = () => {
+    clearGmailAccessToken();
+    setGmailAccessToken(null);
+    setGmailConnectError(null);
+    showToast('Disconnected Gmail inbox session.');
+  };
+
   const handleSwitchAccount = async () => {
     await logout();
     setFirebaseUser(null);
     setIsAdmin(false);
+    setGmailAccessToken(null);
     await handleGoogleSignIn();
   };
 
@@ -487,6 +529,8 @@ export default function App() {
     setMyReferrals([]);
     setAdminReferrals([]);
     setReferralError(null);
+    setGmailAccessToken(null);
+    setGmailConnectError(null);
     navigateView('tasks');
     showToast('Signed out cleanly.');
   };
@@ -1082,12 +1126,61 @@ export default function App() {
     });
   };
 
+  const handleRequestSaveMailLog = (
+    message: GmailMessageDetail,
+    folderName: string,
+    note: string
+  ) => {
+    if (!firebaseUser) return;
+    setConfirmState({
+      isOpen: true,
+      title: `Save email "${message.subject.slice(0, 60)}" to your private archive?`,
+      description:
+        'Stores a private summary of this email in your personal workspace archive (visible only to you).',
+      confirmLabel: 'Save to Private Archive',
+      onConfirm: async () => {
+        try {
+          const entry = await saveMailLogToDb(firebaseUser.uid, {
+            messageId: message.id,
+            threadId: message.threadId,
+            from: message.from,
+            to: message.to,
+            subject: message.subject,
+            folder: folderName,
+            starred: message.isStarred,
+            snippet: message.snippet || message.bodyText.slice(0, 260),
+            notes: note,
+          });
+          setWorkspaceDb((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  mailLogs: [
+                    entry,
+                    ...prev.mailLogs.filter((m) => m.messageId !== entry.messageId),
+                  ],
+                  lastSyncedAt: new Date().toISOString(),
+                }
+              : prev
+          );
+          showToast('Saved email to your private archive.');
+        } catch (err: unknown) {
+          showToast(
+            err instanceof Error ? err.message : 'Failed to save email to private archive.',
+            'error'
+          );
+        }
+      },
+    });
+  };
+
   const pendingAdminBadgeCount =
     adminWithdrawals.filter((w) => w.status === 'pending').length +
     adminSubmissions.filter((s) => s.status === 'pending').length;
 
   const navItems = [
     { id: 'tasks' as const, label: 'Tasks' },
+    { id: 'mail' as const, label: 'Inbox' },
     {
       id: 'wallet' as const,
       label:
@@ -1300,6 +1393,25 @@ export default function App() {
           onRequestToggleTaskStatus={handleRequestToggleTaskStatus}
           onRequestDeleteTask={handleRequestDeleteTask}
           onRequestReviewSubmission={handleRequestReviewSubmission}
+        />
+      ) : activeView === 'mail' ? (
+        <GmailInboxView
+          userEmail={firebaseUser.email || ''}
+          gmailAccessToken={gmailAccessToken}
+          connectingGmail={connectingGmail}
+          gmailConnectError={gmailConnectError}
+          customFolders={workspaceDb?.customFolders || []}
+          savedMessageIds={
+            new Set((workspaceDb?.mailLogs || []).map((m) => m.messageId))
+          }
+          onConnectGmail={() => void handleConnectGmail()}
+          onDisconnectGmail={handleDisconnectGmail}
+          onTokenExpired={() => {
+            clearGmailAccessToken();
+            setGmailAccessToken(null);
+            setGmailConnectError('Your Gmail session expired. Please allow access again.');
+          }}
+          onRequestSaveMailLog={handleRequestSaveMailLog}
         />
       ) : activeView === 'wallet' ? (
         <WalletView

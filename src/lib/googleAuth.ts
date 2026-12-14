@@ -10,9 +10,22 @@ import {
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
+export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.readonly'] as const;
+
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+// Strictly in-memory OAuth access token cache (never stored in localStorage/sessionStorage/Firestore)
+let cachedGmailAccessToken: string | null = null;
+
+export function getGmailAccessToken(): string | null {
+  return cachedGmailAccessToken;
+}
+
+export function clearGmailAccessToken(): void {
+  cachedGmailAccessToken = null;
+}
 
 export async function testFirestoreConnection(): Promise<void> {
   try {
@@ -26,10 +39,26 @@ export async function testFirestoreConnection(): Promise<void> {
 
 void testFirestoreConnection();
 
-const createGoogleProvider = (loginHint?: string | null) => {
+const createGoogleProvider = (options?: {
+  loginHint?: string | null;
+  includeGmailScope?: boolean;
+  forceConsent?: boolean;
+}) => {
   const provider = new GoogleAuthProvider();
-  if (loginHint) {
-    provider.setCustomParameters({ login_hint: loginHint });
+  if (options?.includeGmailScope) {
+    for (const scope of GMAIL_SCOPES) {
+      provider.addScope(scope);
+    }
+  }
+  const params: Record<string, string> = {};
+  if (options?.loginHint) {
+    params.login_hint = options.loginHint;
+  }
+  if (options?.forceConsent) {
+    params.prompt = 'consent';
+  }
+  if (Object.keys(params).length > 0) {
+    provider.setCustomParameters(params);
   }
   return provider;
 };
@@ -67,15 +96,40 @@ export const initAuth = (
     if (user) {
       onSignedIn(user);
     } else {
+      cachedGmailAccessToken = null;
       onSignedOut();
     }
   });
 };
 
 export const googleSignIn = async (loginHint?: string | null): Promise<User> => {
-  const provider = createGoogleProvider(loginHint);
+  const provider = createGoogleProvider({
+    loginHint,
+    includeGmailScope: true,
+  });
   const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (credential?.accessToken) {
+    cachedGmailAccessToken = credential.accessToken;
+  }
   return result.user;
+};
+
+export const connectGmailInbox = async (
+  loginHint?: string | null
+): Promise<{ user: User; accessToken: string }> => {
+  const provider = createGoogleProvider({
+    loginHint,
+    includeGmailScope: true,
+    forceConsent: true,
+  });
+  const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (!credential?.accessToken) {
+    throw new Error('Could not obtain Gmail inbox permission token from Google Sign-In.');
+  }
+  cachedGmailAccessToken = credential.accessToken;
+  return { user: result.user, accessToken: credential.accessToken };
 };
 
 function isFedCmAllowedInDocument(): boolean {
@@ -111,7 +165,6 @@ export const initGoogleOneTap = (
     return;
   }
 
-  // Skip automatic GIS FedCM prompt inside restricted iframes where identity-credentials-get is disabled
   if (!isFedCmAllowedInDocument()) {
     onStatusChange?.('unavailable');
     return;
@@ -164,6 +217,7 @@ export const initGoogleOneTap = (
 };
 
 export const logout = async (): Promise<void> => {
+  cachedGmailAccessToken = null;
   try {
     window.google?.accounts?.id?.disableAutoSelect();
   } catch {
